@@ -2,7 +2,11 @@
 
 namespace App\Providers;
 
+use App\Services\Sheets\GoogleSheetsClient;
+use App\Services\Sheets\SheetsClient;
 use Carbon\CarbonImmutable;
+use Google\Client as GoogleClient;
+use Google\Service\Sheets;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
@@ -15,7 +19,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(
+            SheetsClient::class,
+            fn (): SheetsClient => new GoogleSheetsClient(new Sheets($this->makeGoogleClient())),
+        );
     }
 
     /**
@@ -24,6 +31,19 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+    }
+
+    /**
+     * Build a Google API client authenticated with the service account key.
+     */
+    protected function makeGoogleClient(): GoogleClient
+    {
+        $client = new GoogleClient;
+        $client->setApplicationName(config('app.name'));
+        $client->setScopes([Sheets::SPREADSHEETS_READONLY]);
+        $client->setAuthConfig(config('services.google_sheets.credentials'));
+
+        return $client;
     }
 
     /**
