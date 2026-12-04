@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -24,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read Collection<int, SheetTab> $sheetTabs
  * @property-read Collection<int, ImportRun> $importRuns
+ * @property-read ImportRun|null $latestImportRun
  */
 #[Fillable(['name', 'google_spreadsheet_id', 'is_active', 'last_imported_at'])]
 class Spreadsheet extends Model
@@ -58,6 +60,14 @@ class Spreadsheet extends Model
     public function importRuns(): HasMany
     {
         return $this->hasMany(ImportRun::class);
+    }
+
+    /**
+     * @return HasOne<ImportRun, $this>
+     */
+    public function latestImportRun(): HasOne
+    {
+        return $this->hasOne(ImportRun::class)->latestOfMany();
     }
 
     /**
