@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
  * One import of a spreadsheet, with its counters and the warnings and errors it logged.
  *
  * @property int $id
- * @property int|null $spreadsheet_id Null when the run covered all spreadsheets.
+ * @property int $spreadsheet_id
  * @property ImportTrigger $trigger
  * @property ImportStatus $status
  * @property Carbon|null $started_at
@@ -26,7 +26,7 @@ use Illuminate\Support\Carbon;
  * @property list<array{level: string, message: string, tab?: string, table?: string, row?: int}>|null $messages
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
- * @property-read Spreadsheet|null $spreadsheet
+ * @property-read Spreadsheet $spreadsheet
  */
 #[Fillable([
     'trigger',

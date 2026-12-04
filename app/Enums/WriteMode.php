@@ -13,9 +13,6 @@ enum WriteMode: string
     /** Always insert. */
     case Append = 'append';
 
-    /** Delete the rows previously imported from this tab, then insert. */
-    case Replace = 'replace';
-
     /**
      * Whether this mode needs key columns (they are allowed only for this mode).
      */

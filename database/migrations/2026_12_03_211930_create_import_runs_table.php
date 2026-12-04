@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('import_runs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('spreadsheet_id')->nullable()->constrained()->cascadeOnDelete();
+            $table->foreignId('spreadsheet_id')->constrained()->cascadeOnDelete();
             $table->string('trigger');
             $table->string('status');
             $table->timestamp('started_at')->nullable();

@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
  * @property int $sheet_tab_id
  * @property string $target_table
  * @property WriteMode $mode
- * @property list<string>|null $key_columns Target column names that identify a row; only for upsert.
+ * @property list<non-empty-string>|null $key_columns Target column names that identify a row; only for upsert.
  * @property bool $is_active
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

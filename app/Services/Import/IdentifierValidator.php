@@ -12,9 +12,6 @@ class IdentifierValidator
     /** Lowercase letters, digits and underscores, not starting with a digit, at most 64 characters (the MySQL limit). */
     public const string PATTERN = '/^[a-z_][a-z0-9_]{0,63}$/';
 
-    /** Prefix of the bookkeeping columns the importer adds to every target table. */
-    public const string SOURCE_COLUMN_PREFIX = '_source_';
-
     /**
      * Application and import-config tables that an import must never write to.
      *
@@ -71,7 +68,7 @@ class IdentifierValidator
             return $this->formatError($column);
         }
 
-        if (in_array($column, self::RESERVED_COLUMNS, true) || str_starts_with($column, self::SOURCE_COLUMN_PREFIX)) {
+        if (in_array($column, self::RESERVED_COLUMNS, true)) {
             return "The column [{$column}] is managed by the importer and cannot be mapped.";
         }
 

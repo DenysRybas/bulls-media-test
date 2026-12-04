@@ -80,8 +80,6 @@ class IdentifierValidatorTest extends TestCase
             'id' => ['id'],
             'created at' => ['created_at'],
             'updated at' => ['updated_at'],
-            'source tab id' => ['_source_tab_id'],
-            'any source-prefixed column' => ['_source_row'],
         ];
     }
 

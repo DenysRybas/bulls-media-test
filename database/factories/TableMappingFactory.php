@@ -42,17 +42,6 @@ class TableMappingFactory extends Factory
     }
 
     /**
-     * Replace the rows previously imported from the tab.
-     */
-    public function replace(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'mode' => WriteMode::Replace,
-            'key_columns' => null,
-        ]);
-    }
-
-    /**
      * The mapping is skipped by imports.
      */
     public function inactive(): static
