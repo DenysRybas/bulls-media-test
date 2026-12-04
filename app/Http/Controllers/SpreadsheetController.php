@@ -4,25 +4,23 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SpreadsheetRequest;
 use App\Models\Spreadsheet;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use App\Repositories\ImportRunRepository;
+use App\Repositories\SpreadsheetRepository;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class SpreadsheetController extends Controller
 {
+    public function __construct(private readonly SpreadsheetRepository $spreadsheets) {}
+
     /**
      * List the spreadsheets with the outcome of their latest import.
      */
     public function index(): Response
     {
         return Inertia::render('spreadsheets/index', [
-            'spreadsheets' => Spreadsheet::query()
-                ->withCount('sheetTabs')
-                ->with(['latestImportRun' => fn (HasOne $query) => $query->withoutMessages()])
-                ->orderBy('name')
-                ->get(),
+            'spreadsheets' => $this->spreadsheets->allWithLatestRun(),
         ]);
     }
 
@@ -33,7 +31,7 @@ class SpreadsheetController extends Controller
 
     public function store(SpreadsheetRequest $request): RedirectResponse
     {
-        $spreadsheet = Spreadsheet::create($request->validated());
+        $spreadsheet = $this->spreadsheets->create($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Spreadsheet added. Now add the tabs to import.')]);
 
@@ -43,21 +41,11 @@ class SpreadsheetController extends Controller
     /**
      * Show the import config of a spreadsheet (tabs → table mappings → columns) and its recent runs.
      */
-    public function show(Spreadsheet $spreadsheet): Response
+    public function show(Spreadsheet $spreadsheet, ImportRunRepository $importRuns): Response
     {
-        $spreadsheet->load([
-            'sheetTabs' => fn (HasMany $query) => $query->orderBy('tab_name'),
-            'sheetTabs.tableMappings' => fn (HasMany $query) => $query->orderBy('target_table'),
-            'sheetTabs.tableMappings.columnMappings' => fn (HasMany $query) => $query->orderBy('id'),
-        ]);
-
         return Inertia::render('spreadsheets/show', [
-            'spreadsheet' => $spreadsheet,
-            'recentRuns' => $spreadsheet->importRuns()
-                ->withoutMessages()
-                ->latest('id')
-                ->limit(5)
-                ->get(),
+            'spreadsheet' => $this->spreadsheets->loadImportConfig($spreadsheet),
+            'recentRuns' => $importRuns->latestFor($spreadsheet),
         ]);
     }
 
@@ -70,7 +58,7 @@ class SpreadsheetController extends Controller
 
     public function update(SpreadsheetRequest $request, Spreadsheet $spreadsheet): RedirectResponse
     {
-        $spreadsheet->update($request->validated());
+        $this->spreadsheets->update($spreadsheet, $request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Spreadsheet updated.')]);
 
@@ -82,7 +70,7 @@ class SpreadsheetController extends Controller
      */
     public function destroy(Spreadsheet $spreadsheet): RedirectResponse
     {
-        $spreadsheet->delete();
+        $this->spreadsheets->delete($spreadsheet);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Spreadsheet deleted.')]);
 

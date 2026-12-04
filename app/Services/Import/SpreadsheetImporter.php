@@ -11,9 +11,11 @@ use App\Models\ImportRun;
 use App\Models\SheetTab;
 use App\Models\Spreadsheet;
 use App\Models\TableMapping;
+use App\Repositories\ImportRunRepository;
+use App\Repositories\SheetTabRepository;
+use App\Repositories\SpreadsheetRepository;
 use App\Services\Sheets\SheetsClient;
 use App\Services\Sheets\SheetsException;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\QueryException;
 use Throwable;
 
@@ -32,6 +34,9 @@ class SpreadsheetImporter
         private readonly IdentifierValidator $identifierValidator,
         private readonly SchemaSynchronizer $schemaSynchronizer,
         private readonly TableWriter $tableWriter,
+        private readonly SpreadsheetRepository $spreadsheets,
+        private readonly SheetTabRepository $sheetTabs,
+        private readonly ImportRunRepository $importRuns,
     ) {}
 
     /**
@@ -39,11 +44,7 @@ class SpreadsheetImporter
      */
     public function import(Spreadsheet $spreadsheet, ImportTrigger $trigger): ImportRun
     {
-        $run = $spreadsheet->importRuns()->create([
-            'trigger' => $trigger,
-            'status' => ImportStatus::Running,
-            'started_at' => now(),
-        ]);
+        $run = $this->importRuns->start($spreadsheet, $trigger);
 
         $log = new ImportLog;
 
@@ -53,15 +54,15 @@ class SpreadsheetImporter
             $log->error($exception->getMessage());
         } catch (Throwable $exception) {
             $log->error('Unexpected error: '.$exception->getMessage());
-            $this->finish($run, $log);
+            $this->importRuns->finish($run, $log);
 
             throw $exception;
         }
 
-        $this->finish($run, $log);
+        $this->importRuns->finish($run, $log);
 
         if ($run->status === ImportStatus::Succeeded) {
-            $spreadsheet->update(['last_imported_at' => $run->finished_at]);
+            $this->spreadsheets->markImported($spreadsheet, $run->finished_at);
         }
 
         return $run;
@@ -69,10 +70,7 @@ class SpreadsheetImporter
 
     private function run(Spreadsheet $spreadsheet, ImportLog $log): void
     {
-        $sheetTabs = $spreadsheet->sheetTabs()
-            ->active()
-            ->with(['tableMappings' => fn (HasMany $query) => $query->active()->with('columnMappings')])
-            ->get();
+        $sheetTabs = $this->sheetTabs->activeWithMappings($spreadsheet);
 
         if ($sheetTabs->isEmpty()) {
             $log->warning('The spreadsheet has no active tabs to import.');
@@ -303,17 +301,5 @@ class SpreadsheetImporter
     private function describe(QueryException $exception): string
     {
         return $exception->getPrevious()?->getMessage() ?? $exception->getMessage();
-    }
-
-    private function finish(ImportRun $run, ImportLog $log): void
-    {
-        $run->update([
-            'status' => $log->hasErrors() ? ImportStatus::Failed : ImportStatus::Succeeded,
-            'finished_at' => now(),
-            'rows_read' => $log->rowsRead,
-            'rows_written' => $log->rowsWritten,
-            'rows_skipped' => $log->rowsSkipped,
-            'messages' => $log->messages(),
-        ]);
     }
 }

@@ -9,7 +9,7 @@ export type DataType =
 
 export type WriteMode = 'upsert' | 'append';
 
-export type ImportStatus = 'pending' | 'running' | 'succeeded' | 'failed';
+export type ImportStatus = 'running' | 'succeeded' | 'failed';
 
 export type ImportTrigger = 'schedule' | 'manual' | 'cli';
 

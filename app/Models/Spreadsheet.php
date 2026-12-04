@@ -4,8 +4,6 @@ namespace App\Models;
 
 use Database\Factories\SpreadsheetFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Scope;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -68,14 +66,5 @@ class Spreadsheet extends Model
     public function latestImportRun(): HasOne
     {
         return $this->hasOne(ImportRun::class)->latestOfMany();
-    }
-
-    /**
-     * @param  Builder<self>  $query
-     */
-    #[Scope]
-    protected function active(Builder $query): void
-    {
-        $query->where('is_active', true);
     }
 }

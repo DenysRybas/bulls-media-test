@@ -6,8 +6,6 @@ use App\Enums\ImportStatus;
 use App\Enums\ImportTrigger;
 use Database\Factories\ImportRunFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Scope;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -70,19 +68,5 @@ class ImportRun extends Model
     public function spreadsheet(): BelongsTo
     {
         return $this->belongsTo(Spreadsheet::class);
-    }
-
-    /**
-     * Select everything but the messages, which can hold a warning for every skipped row.
-     *
-     * @param  Builder<self>  $query
-     */
-    #[Scope]
-    protected function withoutMessages(Builder $query): void
-    {
-        $query->select(array_map(
-            fn (string $column): string => "import_runs.{$column}",
-            ['id', 'spreadsheet_id', 'trigger', 'status', 'started_at', 'finished_at', 'rows_read', 'rows_written', 'rows_skipped', 'created_at', 'updated_at'],
-        ));
     }
 }

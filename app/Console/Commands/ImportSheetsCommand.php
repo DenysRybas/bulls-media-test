@@ -4,15 +4,17 @@ namespace App\Console\Commands;
 
 use App\Enums\ImportStatus;
 use App\Enums\ImportTrigger;
-use App\Models\Spreadsheet;
+use App\Repositories\SpreadsheetRepository;
 use App\Services\Import\SpreadsheetImporter;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Throwable;
 
 /**
  * Imports the active spreadsheets, or one spreadsheet, in this process, one after another.
  * Runs daily from the scheduler; "Run now" in the UI uses queued jobs instead.
+ * An unexpected error in one spreadsheet is reported and the others are still imported.
  */
 #[Signature('sheets:import
     {--spreadsheet= : ID of one spreadsheet to import, even if it is inactive}
@@ -20,12 +22,12 @@ use Illuminate\Console\Command;
 #[Description('Import the configured Google Sheets into the database')]
 class ImportSheetsCommand extends Command
 {
-    public function handle(SpreadsheetImporter $importer): int
+    public function handle(SpreadsheetImporter $importer, SpreadsheetRepository $spreadsheets): int
     {
         $spreadsheetId = $this->option('spreadsheet');
 
         if ($spreadsheetId !== null) {
-            $spreadsheet = Spreadsheet::find($spreadsheetId);
+            $spreadsheet = $spreadsheets->find((int) $spreadsheetId);
 
             if ($spreadsheet === null) {
                 $this->error("Spreadsheet [{$spreadsheetId}] does not exist.");
@@ -33,12 +35,12 @@ class ImportSheetsCommand extends Command
                 return self::FAILURE;
             }
 
-            $spreadsheets = collect([$spreadsheet]);
+            $toImport = collect([$spreadsheet]);
         } else {
-            $spreadsheets = Spreadsheet::active()->orderBy('id')->get();
+            $toImport = $spreadsheets->active();
         }
 
-        if ($spreadsheets->isEmpty()) {
+        if ($toImport->isEmpty()) {
             $this->warn('There are no active spreadsheets to import.');
 
             return self::SUCCESS;
@@ -47,8 +49,17 @@ class ImportSheetsCommand extends Command
         $trigger = $this->option('scheduled') ? ImportTrigger::Schedule : ImportTrigger::Cli;
         $hasFailures = false;
 
-        foreach ($spreadsheets as $spreadsheet) {
-            $run = $importer->import($spreadsheet, $trigger);
+        foreach ($toImport as $spreadsheet) {
+            try {
+                $run = $importer->import($spreadsheet, $trigger);
+            } catch (Throwable $exception) {
+                report($exception);
+                $hasFailures = true;
+                $this->line("{$spreadsheet->name} <fg=red>failed</>: {$exception->getMessage()}");
+
+                continue;
+            }
+
             $failed = $run->status === ImportStatus::Failed;
             $hasFailures = $hasFailures || $failed;
 

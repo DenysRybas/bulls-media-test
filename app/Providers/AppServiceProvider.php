@@ -21,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(
             SheetsClient::class,
-            fn (): SheetsClient => new GoogleSheetsClient(new Sheets($this->makeGoogleClient())),
+            fn (): SheetsClient => new GoogleSheetsClient(fn (): Sheets => new Sheets($this->makeGoogleClient())),
         );
     }
 

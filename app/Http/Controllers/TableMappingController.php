@@ -6,9 +6,9 @@ use App\Enums\DataType;
 use App\Http\Requests\TableMappingRequest;
 use App\Models\SheetTab;
 use App\Models\TableMapping;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Repositories\SheetTabRepository;
+use App\Repositories\TableMappingRepository;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -17,6 +17,11 @@ use Inertia\Response;
  */
 class TableMappingController extends Controller
 {
+    public function __construct(
+        private readonly TableMappingRepository $tableMappings,
+        private readonly SheetTabRepository $sheetTabs,
+    ) {}
+
     public function create(SheetTab $sheetTab): Response
     {
         return $this->form($sheetTab, null);
@@ -24,10 +29,11 @@ class TableMappingController extends Controller
 
     public function store(TableMappingRequest $request, SheetTab $sheetTab): RedirectResponse
     {
-        DB::transaction(function () use ($request, $sheetTab): void {
-            $tableMapping = $sheetTab->tableMappings()->create($request->tableMappingAttributes());
-            $tableMapping->columnMappings()->createMany($request->columnMappingAttributes());
-        });
+        $this->tableMappings->create(
+            $sheetTab,
+            $request->tableMappingAttributes(),
+            $request->columnMappingAttributes()
+        );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Table mapping added.')]);
 
@@ -36,22 +42,16 @@ class TableMappingController extends Controller
 
     public function edit(TableMapping $tableMapping): Response
     {
-        $tableMapping->load(['columnMappings' => fn (HasMany $query) => $query->orderBy('id')]);
-
-        return $this->form($tableMapping->sheetTab, $tableMapping);
+        return $this->form($tableMapping->sheetTab, $this->tableMappings->loadColumnMappings($tableMapping));
     }
 
-    /**
-     * Replace the column mappings with the submitted list. They carry no state of their own,
-     * and replacing avoids unique-key clashes when target names are swapped between rows.
-     */
     public function update(TableMappingRequest $request, TableMapping $tableMapping): RedirectResponse
     {
-        DB::transaction(function () use ($request, $tableMapping): void {
-            $tableMapping->update($request->tableMappingAttributes());
-            $tableMapping->columnMappings()->delete();
-            $tableMapping->columnMappings()->createMany($request->columnMappingAttributes());
-        });
+        $this->tableMappings->update(
+            $tableMapping,
+            $request->tableMappingAttributes(),
+            $request->columnMappingAttributes()
+        );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Table mapping updated.')]);
 
@@ -63,7 +63,7 @@ class TableMappingController extends Controller
      */
     public function destroy(TableMapping $tableMapping): RedirectResponse
     {
-        $tableMapping->delete();
+        $this->tableMappings->delete($tableMapping);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Table mapping deleted.')]);
 
@@ -73,7 +73,7 @@ class TableMappingController extends Controller
     private function form(SheetTab $sheetTab, ?TableMapping $tableMapping): Response
     {
         return Inertia::render('table-mappings/form', [
-            'sheetTab' => $sheetTab->load('spreadsheet'),
+            'sheetTab' => $this->sheetTabs->loadSpreadsheet($sheetTab),
             'tableMapping' => $tableMapping,
             'dataTypes' => array_column(DataType::cases(), 'value'),
         ]);

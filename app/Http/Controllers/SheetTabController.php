@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SheetTabRequest;
 use App\Models\SheetTab;
 use App\Models\Spreadsheet;
+use App\Repositories\SheetTabRepository;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 
@@ -13,9 +14,11 @@ use Inertia\Inertia;
  */
 class SheetTabController extends Controller
 {
+    public function __construct(private readonly SheetTabRepository $sheetTabs) {}
+
     public function store(SheetTabRequest $request, Spreadsheet $spreadsheet): RedirectResponse
     {
-        $spreadsheet->sheetTabs()->create($request->validated());
+        $this->sheetTabs->create($spreadsheet, $request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Tab added.')]);
 
@@ -24,7 +27,7 @@ class SheetTabController extends Controller
 
     public function update(SheetTabRequest $request, SheetTab $sheetTab): RedirectResponse
     {
-        $sheetTab->update($request->validated());
+        $this->sheetTabs->update($sheetTab, $request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Tab updated.')]);
 
@@ -33,7 +36,7 @@ class SheetTabController extends Controller
 
     public function destroy(SheetTab $sheetTab): RedirectResponse
     {
-        $sheetTab->delete();
+        $this->sheetTabs->delete($sheetTab);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Tab deleted.')]);
 

@@ -5,8 +5,6 @@ namespace App\Models;
 use App\Enums\WriteMode;
 use Database\Factories\TableMappingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Scope;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -62,14 +60,5 @@ class TableMapping extends Model
     public function columnMappings(): HasMany
     {
         return $this->hasMany(ColumnMapping::class);
-    }
-
-    /**
-     * @param  Builder<self>  $query
-     */
-    #[Scope]
-    protected function active(Builder $query): void
-    {
-        $query->where('is_active', true);
     }
 }

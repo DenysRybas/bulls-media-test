@@ -38,21 +38,6 @@ class ImportRunFactory extends Factory
     }
 
     /**
-     * The run is queued and has not started.
-     */
-    public function pending(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'status' => ImportStatus::Pending,
-            'started_at' => null,
-            'finished_at' => null,
-            'rows_read' => 0,
-            'rows_written' => 0,
-            'rows_skipped' => 0,
-        ]);
-    }
-
-    /**
      * The run has started and not finished.
      */
     public function running(): static

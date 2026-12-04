@@ -6,6 +6,7 @@ use App\Enums\ImportStatus;
 use App\Enums\ImportTrigger;
 use App\Jobs\ImportSpreadsheetJob;
 use App\Models\ImportRun;
+use App\Models\SheetTab;
 use App\Models\Spreadsheet;
 use App\Services\Sheets\SheetsClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -27,5 +28,17 @@ class ImportSpreadsheetJobTest extends TestCase
         $this->assertSame($spreadsheet->id, $run->spreadsheet_id);
         $this->assertSame(ImportTrigger::Manual, $run->trigger);
         $this->assertSame(ImportStatus::Succeeded, $run->status);
+    }
+
+    public function test_records_a_failed_run_when_the_google_credentials_are_missing(): void
+    {
+        config(['services.google_sheets.credentials' => storage_path('framework/testing/missing-credentials.json')]);
+        $sheetTab = SheetTab::factory()->create();
+
+        ImportSpreadsheetJob::dispatchSync($sheetTab->spreadsheet);
+
+        $run = ImportRun::sole();
+        $this->assertSame(ImportStatus::Failed, $run->status);
+        $this->assertStringContainsString('Could not load the Google credentials', $run->messages[0]['message']);
     }
 }

@@ -11,6 +11,8 @@ use App\Services\Sheets\SheetsClient;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
+use RuntimeException;
 use Tests\Fakes\FakeSheetsClient;
 use Tests\TestCase;
 
@@ -73,6 +75,30 @@ class ImportSheetsCommandTest extends TestCase
             [ImportStatus::Failed, ImportStatus::Succeeded],
             ImportRun::orderBy('id')->pluck('status')->all(),
         );
+    }
+
+    public function test_reports_an_unexpected_error_and_still_imports_the_rest(): void
+    {
+        $this->app->instance(SheetsClient::class, new class extends FakeSheetsClient
+        {
+            public function getTabValues(string $spreadsheetId, array $tabNames): array
+            {
+                throw new RuntimeException('Unexpected failure.');
+            }
+        });
+        Exceptions::fake();
+        SheetTab::factory()->create();
+        Spreadsheet::factory()->create();
+
+        $this->artisan('sheets:import')
+            ->expectsOutputToContain('failed: Unexpected failure.')
+            ->assertFailed();
+
+        $this->assertSame(
+            [ImportStatus::Failed, ImportStatus::Succeeded],
+            ImportRun::orderBy('id')->pluck('status')->all(),
+        );
+        Exceptions::assertReported(RuntimeException::class);
     }
 
     public function test_scheduled_option_records_the_schedule_trigger(): void

@@ -2,24 +2,30 @@
 
 namespace App\Services\Sheets;
 
+use Closure;
+use Google\Exception as GoogleException;
 use Google\Service\Exception as GoogleServiceException;
 use Google\Service\Sheets;
 use Google\Service\Sheets\Sheet;
 use Google\Service\Sheets\ValueRange;
+use GuzzleHttp\Exception\GuzzleException;
+use LogicException;
 
 class GoogleSheetsClient implements SheetsClient
 {
-    public function __construct(private readonly Sheets $sheets) {}
+    private ?Sheets $sheets = null;
+
+    /**
+     * @param  Closure(): Sheets  $makeSheets  Builds the authenticated service on first use, so a missing or
+     *                                         invalid key fails the import run instead of resolving this client.
+     */
+    public function __construct(private readonly Closure $makeSheets) {}
 
     public function getSpreadsheet(string $spreadsheetId): SpreadsheetInfo
     {
-        try {
-            $spreadsheet = $this->sheets->spreadsheets->get($spreadsheetId, [
-                'fields' => 'properties.title,sheets.properties.title',
-            ]);
-        } catch (GoogleServiceException $exception) {
-            throw $this->wrap($spreadsheetId, $exception);
-        }
+        $spreadsheet = $this->request($spreadsheetId, fn (Sheets $sheets) => $sheets->spreadsheets->get($spreadsheetId, [
+            'fields' => 'properties.title,sheets.properties.title',
+        ]));
 
         return new SpreadsheetInfo(
             (string) $spreadsheet->getProperties()->getTitle(),
@@ -41,15 +47,11 @@ class GoogleSheetsClient implements SheetsClient
             return [];
         }
 
-        try {
-            $response = $this->sheets->spreadsheets_values->batchGet($spreadsheetId, [
-                'ranges' => array_map($this->rangeForTab(...), $existingTabNames),
-                'valueRenderOption' => 'UNFORMATTED_VALUE',
-                'dateTimeRenderOption' => 'FORMATTED_STRING',
-            ]);
-        } catch (GoogleServiceException $exception) {
-            throw $this->wrap($spreadsheetId, $exception);
-        }
+        $response = $this->request($spreadsheetId, fn (Sheets $sheets) => $sheets->spreadsheets_values->batchGet($spreadsheetId, [
+            'ranges' => array_map($this->rangeForTab(...), $existingTabNames),
+            'valueRenderOption' => 'UNFORMATTED_VALUE',
+            'dateTimeRenderOption' => 'FORMATTED_STRING',
+        ]));
 
         $values = [];
 
@@ -59,6 +61,35 @@ class GoogleSheetsClient implements SheetsClient
         }
 
         return $values;
+    }
+
+    /**
+     * Run an API request, turning credential, API and network failures into a SheetsException.
+     *
+     * @template TResult
+     *
+     * @param  Closure(Sheets): TResult  $request
+     * @return TResult
+     *
+     * @throws SheetsException
+     */
+    private function request(string $spreadsheetId, Closure $request): mixed
+    {
+        try {
+            $this->sheets ??= ($this->makeSheets)();
+        } catch (GoogleException|LogicException $exception) {
+            throw new SheetsException('Could not load the Google credentials: '.$exception->getMessage(), previous: $exception);
+        }
+
+        try {
+            return $request($this->sheets);
+        } catch (GoogleServiceException $exception) {
+            $message = $exception->getErrors()[0]['message'] ?? $exception->getMessage();
+        } catch (GuzzleException $exception) {
+            $message = $exception->getMessage();
+        }
+
+        throw new SheetsException("Google Sheets API error for [{$spreadsheetId}]: {$message}", $exception->getCode(), $exception);
     }
 
     /**
@@ -80,15 +111,5 @@ class GoogleSheetsClient implements SheetsClient
         $width = max([0, ...array_map(count(...), $rows)]);
 
         return array_map(fn (array $row): array => array_pad($row, $width, ''), $rows);
-    }
-
-    /**
-     * Google's getMessage() is the whole JSON response body; the readable text is in the first error.
-     */
-    private function wrap(string $spreadsheetId, GoogleServiceException $exception): SheetsException
-    {
-        $message = $exception->getErrors()[0]['message'] ?? $exception->getMessage();
-
-        return new SheetsException("Google Sheets API error for [{$spreadsheetId}]: {$message}", $exception->getCode(), $exception);
     }
 }

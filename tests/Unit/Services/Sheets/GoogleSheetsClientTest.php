@@ -11,6 +11,9 @@ use Google\Service\Sheets\BatchGetValuesResponse;
 use Google\Service\Sheets\Resource\Spreadsheets;
 use Google\Service\Sheets\Resource\SpreadsheetsValues;
 use Google\Service\Sheets\Spreadsheet;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Psr7\Request;
+use InvalidArgumentException;
 use Mockery;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
@@ -41,7 +44,7 @@ class GoogleSheetsClientTest extends TestCase
     {
         $this->spreadsheets->shouldReceive('get')->andReturn($this->spreadsheet('Online Shop', ['Orders', 'Customers']));
 
-        $spreadsheet = (new GoogleSheetsClient($this->sheets))->getSpreadsheet('sheet-1');
+        $spreadsheet = $this->client()->getSpreadsheet('sheet-1');
 
         $this->assertSame('Online Shop', $spreadsheet->title);
         $this->assertSame(['Orders', 'Customers'], $spreadsheet->tabNames);
@@ -65,7 +68,7 @@ class GoogleSheetsClientTest extends TestCase
                 ['range' => 'Sales!A1:Z1000'],
             ]]));
 
-        $values = (new GoogleSheetsClient($this->sheets))->getTabValues('sheet-1', ["Bob's Orders", 'Missing', 'Sales']);
+        $values = $this->client()->getTabValues('sheet-1', ["Bob's Orders", 'Missing', 'Sales']);
 
         $this->assertSame([
             "Bob's Orders" => [
@@ -81,7 +84,7 @@ class GoogleSheetsClientTest extends TestCase
         $this->spreadsheets->shouldReceive('get')->andReturn($this->spreadsheet('Shop', ['Sales']));
         $this->values->shouldNotReceive('batchGet');
 
-        $values = (new GoogleSheetsClient($this->sheets))->getTabValues('sheet-1', ['Missing']);
+        $values = $this->client()->getTabValues('sheet-1', ['Missing']);
 
         $this->assertSame([], $values);
     }
@@ -98,7 +101,32 @@ class GoogleSheetsClientTest extends TestCase
         $this->expectException(SheetsException::class);
         $this->expectExceptionMessage('Google Sheets API error for [sheet-1]: The caller does not have permission');
 
-        (new GoogleSheetsClient($this->sheets))->getSpreadsheet('sheet-1');
+        $this->client()->getSpreadsheet('sheet-1');
+    }
+
+    public function test_reports_unreadable_credentials_when_the_first_request_is_made(): void
+    {
+        $client = new GoogleSheetsClient(fn () => throw new InvalidArgumentException('file "/missing.json" does not exist'));
+
+        $this->expectException(SheetsException::class);
+        $this->expectExceptionMessage('Could not load the Google credentials: file "/missing.json" does not exist');
+
+        $client->getTabValues('sheet-1', ['Sales']);
+    }
+
+    public function test_reports_network_errors_as_a_sheets_error(): void
+    {
+        $this->spreadsheets->shouldReceive('get')->andThrow(new ConnectException('Could not resolve host', new Request('GET', 'https://sheets.googleapis.com')));
+
+        $this->expectException(SheetsException::class);
+        $this->expectExceptionMessage('Google Sheets API error for [sheet-1]: Could not resolve host');
+
+        $this->client()->getSpreadsheet('sheet-1');
+    }
+
+    private function client(): GoogleSheetsClient
+    {
+        return new GoogleSheetsClient(fn (): Sheets => $this->sheets);
     }
 
     /**
