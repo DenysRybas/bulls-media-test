@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use App\Enums\ImportStatus;
-use App\Enums\ImportTrigger;
+use App\Enums\ImportStatusEnum;
+use App\Enums\ImportTriggerEnum;
 use Database\Factories\ImportRunFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,8 +16,8 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $spreadsheet_id
- * @property ImportTrigger $trigger
- * @property ImportStatus $status
+ * @property ImportTriggerEnum $trigger
+ * @property ImportStatusEnum $status
  * @property Carbon|null $started_at
  * @property Carbon|null $finished_at
  * @property int $rows_read
@@ -51,8 +51,8 @@ class ImportRun extends Model
     protected function casts(): array
     {
         return [
-            'trigger' => ImportTrigger::class,
-            'status' => ImportStatus::class,
+            'trigger' => ImportTriggerEnum::class,
+            'status' => ImportStatusEnum::class,
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
             'rows_read' => 'integer',

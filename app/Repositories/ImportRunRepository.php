@@ -2,8 +2,8 @@
 
 namespace App\Repositories;
 
-use App\Enums\ImportStatus;
-use App\Enums\ImportTrigger;
+use App\Enums\ImportStatusEnum;
+use App\Enums\ImportTriggerEnum;
 use App\Models\ImportRun;
 use App\Models\Spreadsheet;
 use App\Services\Import\ImportLog;
@@ -64,11 +64,11 @@ class ImportRunRepository
         return $importRun->load('spreadsheet:id,name');
     }
 
-    public function start(Spreadsheet $spreadsheet, ImportTrigger $trigger): ImportRun
+    public function start(Spreadsheet $spreadsheet, ImportTriggerEnum $trigger): ImportRun
     {
         return $spreadsheet->importRuns()->create([
             'trigger' => $trigger,
-            'status' => ImportStatus::Running,
+            'status' => ImportStatusEnum::Running,
             'started_at' => now(),
         ]);
     }
@@ -79,7 +79,7 @@ class ImportRunRepository
     public function finish(ImportRun $importRun, ImportLog $log): void
     {
         $importRun->update([
-            'status' => $log->hasErrors() ? ImportStatus::Failed : ImportStatus::Succeeded,
+            'status' => $log->hasErrors() ? ImportStatusEnum::Failed : ImportStatusEnum::Succeeded,
             'finished_at' => now(),
             'rows_read' => $log->rowsRead,
             'rows_written' => $log->rowsWritten,

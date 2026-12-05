@@ -2,10 +2,10 @@
 
 namespace App\Services\Import;
 
-use App\Enums\DataType;
-use App\Enums\ImportStatus;
-use App\Enums\ImportTrigger;
-use App\Enums\WriteMode;
+use App\Enums\DataTypeEnum;
+use App\Enums\ImportStatusEnum;
+use App\Enums\ImportTriggerEnum;
+use App\Enums\WriteModeEnum;
 use App\Models\ColumnMapping;
 use App\Models\ImportRun;
 use App\Models\SheetTab;
@@ -28,23 +28,23 @@ use Throwable;
 class SpreadsheetImporter
 {
     public function __construct(
-        private readonly SheetsClient $sheets,
+        private readonly SheetsClient $sheetsClient,
         private readonly HeaderResolver $headerResolver,
         private readonly ValueCaster $valueCaster,
         private readonly IdentifierValidator $identifierValidator,
         private readonly SchemaSynchronizer $schemaSynchronizer,
         private readonly TableWriter $tableWriter,
-        private readonly SpreadsheetRepository $spreadsheets,
-        private readonly SheetTabRepository $sheetTabs,
-        private readonly ImportRunRepository $importRuns,
+        private readonly SpreadsheetRepository $spreadsheetRepository,
+        private readonly SheetTabRepository $sheetTabRepository,
+        private readonly ImportRunRepository $importRunRepository,
     ) {}
 
     /**
      * @throws Throwable Unexpected failures, after they are recorded on the run.
      */
-    public function import(Spreadsheet $spreadsheet, ImportTrigger $trigger): ImportRun
+    public function import(Spreadsheet $spreadsheet, ImportTriggerEnum $trigger): ImportRun
     {
-        $run = $this->importRuns->start($spreadsheet, $trigger);
+        $run = $this->importRunRepository->start($spreadsheet, $trigger);
 
         $log = new ImportLog;
 
@@ -54,15 +54,15 @@ class SpreadsheetImporter
             $log->error($exception->getMessage());
         } catch (Throwable $exception) {
             $log->error('Unexpected error: '.$exception->getMessage());
-            $this->importRuns->finish($run, $log);
+            $this->importRunRepository->finish($run, $log);
 
             throw $exception;
         }
 
-        $this->importRuns->finish($run, $log);
+        $this->importRunRepository->finish($run, $log);
 
-        if ($run->status === ImportStatus::Succeeded) {
-            $this->spreadsheets->markImported($spreadsheet, $run->finished_at);
+        if ($run->status === ImportStatusEnum::Succeeded) {
+            $this->spreadsheetRepository->markImported($spreadsheet, $run->finished_at);
         }
 
         return $run;
@@ -70,7 +70,7 @@ class SpreadsheetImporter
 
     private function run(Spreadsheet $spreadsheet, ImportLog $log): void
     {
-        $sheetTabs = $this->sheetTabs->activeWithMappings($spreadsheet);
+        $sheetTabs = $this->sheetTabRepository->activeWithMappings($spreadsheet);
 
         if ($sheetTabs->isEmpty()) {
             $log->warning('The spreadsheet has no active tabs to import.');
@@ -78,8 +78,8 @@ class SpreadsheetImporter
             return;
         }
 
-        $tabNames = array_values(array_map(fn (SheetTab $sheetTab): string => $sheetTab->tab_name, $sheetTabs->all()));
-        $tabValues = $this->sheets->getTabValues($spreadsheet->google_spreadsheet_id, $tabNames);
+        $tabNames = array_values(array_map(static fn (SheetTab $sheetTab): string => $sheetTab->tab_name, $sheetTabs->all()));
+        $tabValues = $this->sheetsClient->getTabValues($spreadsheet->google_spreadsheet_id, $tabNames);
         $plans = [];
 
         foreach ($sheetTabs as $sheetTab) {
@@ -133,9 +133,9 @@ class SpreadsheetImporter
      * @param  array<int, list<mixed>>  $dataRows  Keyed by zero-based row index in the tab.
      * @return array{
      *     table: string,
-     *     mode: WriteMode,
+     *     mode: WriteModeEnum,
      *     keyColumns: list<non-empty-string>,
-     *     columns: array<string, DataType>,
+     *     columns: array<string, DataTypeEnum>,
      *     rows: list<array<string, mixed>>,
      *     context: array{tab: string, table: string},
      * }|null Null when the mapping cannot be imported (the reason is logged).
@@ -144,7 +144,7 @@ class SpreadsheetImporter
     {
         $table = $tableMapping->target_table;
         $context = ['tab' => $sheetTab->tab_name, 'table' => $table];
-        $keyColumns = $tableMapping->mode === WriteMode::Upsert ? ($tableMapping->key_columns ?? []) : [];
+        $keyColumns = $tableMapping->mode === WriteModeEnum::Upsert ? ($tableMapping->key_columns ?? []) : [];
 
         $configError = $this->configError($tableMapping, $keyColumns);
 
@@ -154,7 +154,7 @@ class SpreadsheetImporter
             return null;
         }
 
-        $sourceColumns = array_values(array_map(fn (ColumnMapping $columnMapping): string => $columnMapping->source_column, $tableMapping->columnMappings->all()));
+        $sourceColumns = array_values(array_map(static fn (ColumnMapping $columnMapping): string => $columnMapping->source_column, $tableMapping->columnMappings->all()));
         $resolution = $this->headerResolver->resolve($headerRow, $sourceColumns);
 
         foreach ($resolution->duplicated as $sourceColumn) {
@@ -204,7 +204,7 @@ class SpreadsheetImporter
             'table' => $table,
             'mode' => $tableMapping->mode,
             'keyColumns' => $keyColumns,
-            'columns' => array_map(fn (ColumnMapping $columnMapping): DataType => $columnMapping->data_type, $columnMappings),
+            'columns' => array_map(static fn (ColumnMapping $columnMapping): DataTypeEnum => $columnMapping->data_type, $columnMappings),
             'rows' => $rows,
             'context' => $context,
         ];
@@ -229,7 +229,7 @@ class SpreadsheetImporter
             return $error;
         }
 
-        if ($tableMapping->mode === WriteMode::Upsert && $keyColumns === []) {
+        if ($tableMapping->mode === WriteModeEnum::Upsert && $keyColumns === []) {
             return 'An upsert mapping needs at least one key column.';
         }
 

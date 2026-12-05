@@ -26,7 +26,7 @@ class ImportRunControllerTest extends TestCase
 
         $response = $this->actingAs(User::factory()->create())->get(route('import-runs.index'));
 
-        $response->assertInertia(fn (Assert $page) => $page
+        $response->assertInertia(static fn (Assert $page) => $page
             ->component('import-runs/index')
             ->where('importRuns.data.0.id', $newerRun->id)
             ->where('importRuns.data.1.id', $olderRun->id)
@@ -40,7 +40,7 @@ class ImportRunControllerTest extends TestCase
 
         $response = $this->actingAs(User::factory()->create())->get(route('import-runs.show', $run));
 
-        $response->assertInertia(fn (Assert $page) => $page
+        $response->assertInertia(static fn (Assert $page) => $page
             ->component('import-runs/show')
             ->where('importRun.messages.0.message', 'The tab does not exist in the spreadsheet.'));
     }

@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Enums\DataType;
-use App\Enums\WriteMode;
+use App\Enums\DataTypeEnum;
+use App\Enums\WriteModeEnum;
 use App\Models\Spreadsheet;
 use Illuminate\Database\Seeder;
 
@@ -55,9 +55,9 @@ class DemoConfigSeeder extends Seeder
      *     google_spreadsheet_id: string,
      *     tabs: array<string, list<array{
      *         target_table: string,
-     *         mode: WriteMode,
+     *         mode: WriteModeEnum,
      *         key_columns: list<string>|null,
-     *         columns: array<string, array{0: string, 1: DataType}>,
+     *         columns: array<string, array{0: string, 1: DataTypeEnum}>,
      *     }>>,
      * }>
      */
@@ -70,14 +70,14 @@ class DemoConfigSeeder extends Seeder
                 'tabs' => [
                     'Sales' => [[
                         'target_table' => 'sales',
-                        'mode' => WriteMode::Upsert,
+                        'mode' => WriteModeEnum::Upsert,
                         'key_columns' => ['order_id'],
                         'columns' => [
-                            'Order ID' => ['order_id', DataType::String],
-                            'Date' => ['sold_on', DataType::Date],
-                            'Product Name' => ['product_name', DataType::String],
-                            'Price' => ['price', DataType::Decimal],
-                            'Amount' => ['quantity', DataType::Integer],
+                            'Order ID' => ['order_id', DataTypeEnum::String],
+                            'Date' => ['sold_on', DataTypeEnum::Date],
+                            'Product Name' => ['product_name', DataTypeEnum::String],
+                            'Price' => ['price', DataTypeEnum::Decimal],
+                            'Amount' => ['quantity', DataTypeEnum::Integer],
                         ],
                     ]],
                 ],
@@ -88,15 +88,15 @@ class DemoConfigSeeder extends Seeder
                 'tabs' => [
                     'Sales' => [[
                         'target_table' => 'sales',
-                        'mode' => WriteMode::Upsert,
+                        'mode' => WriteModeEnum::Upsert,
                         'key_columns' => ['order_id'],
                         'columns' => [
-                            'Order ID' => ['order_id', DataType::String],
-                            'Date' => ['sold_on', DataType::Date],
-                            'Product Name' => ['product_name', DataType::String],
-                            'Price' => ['price', DataType::Decimal],
-                            'Amount' => ['quantity', DataType::Integer],
-                            'Discount' => ['discount', DataType::Decimal],
+                            'Order ID' => ['order_id', DataTypeEnum::String],
+                            'Date' => ['sold_on', DataTypeEnum::Date],
+                            'Product Name' => ['product_name', DataTypeEnum::String],
+                            'Price' => ['price', DataTypeEnum::Decimal],
+                            'Amount' => ['quantity', DataTypeEnum::Integer],
+                            'Discount' => ['discount', DataTypeEnum::Decimal],
                         ],
                     ]],
                 ],
@@ -108,38 +108,38 @@ class DemoConfigSeeder extends Seeder
                     'Orders' => [
                         [
                             'target_table' => 'sales',
-                            'mode' => WriteMode::Upsert,
+                            'mode' => WriteModeEnum::Upsert,
                             'key_columns' => ['order_id'],
                             'columns' => [
-                                'Order ID' => ['order_id', DataType::String],
-                                'Order Date' => ['sold_on', DataType::Date],
-                                'Product Name' => ['product_name', DataType::String],
-                                'Unit Price' => ['price', DataType::Decimal],
-                                'Qty' => ['quantity', DataType::Integer],
-                                'Customer Email' => ['customer_email', DataType::String],
+                                'Order ID' => ['order_id', DataTypeEnum::String],
+                                'Order Date' => ['sold_on', DataTypeEnum::Date],
+                                'Product Name' => ['product_name', DataTypeEnum::String],
+                                'Unit Price' => ['price', DataTypeEnum::Decimal],
+                                'Qty' => ['quantity', DataTypeEnum::Integer],
+                                'Customer Email' => ['customer_email', DataTypeEnum::String],
                             ],
                         ],
                         [
                             'target_table' => 'products',
-                            'mode' => WriteMode::Upsert,
+                            'mode' => WriteModeEnum::Upsert,
                             'key_columns' => ['sku'],
                             'columns' => [
-                                'SKU' => ['sku', DataType::String],
-                                'Product Name' => ['product_name', DataType::String],
-                                'Category' => ['category', DataType::String],
-                                'Unit Price' => ['price', DataType::Decimal],
+                                'SKU' => ['sku', DataTypeEnum::String],
+                                'Product Name' => ['product_name', DataTypeEnum::String],
+                                'Category' => ['category', DataTypeEnum::String],
+                                'Unit Price' => ['price', DataTypeEnum::Decimal],
                             ],
                         ],
                     ],
                     'Customers' => [[
                         'target_table' => 'customers',
-                        'mode' => WriteMode::Upsert,
+                        'mode' => WriteModeEnum::Upsert,
                         'key_columns' => ['email'],
                         'columns' => [
-                            'Email' => ['email', DataType::String],
-                            'Full Name' => ['full_name', DataType::String],
-                            'Country' => ['country', DataType::String],
-                            'Subscribed' => ['is_subscribed', DataType::Boolean],
+                            'Email' => ['email', DataTypeEnum::String],
+                            'Full Name' => ['full_name', DataTypeEnum::String],
+                            'Country' => ['country', DataTypeEnum::String],
+                            'Subscribed' => ['is_subscribed', DataTypeEnum::Boolean],
                         ],
                     ]],
                 ],

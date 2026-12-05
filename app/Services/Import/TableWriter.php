@@ -2,7 +2,7 @@
 
 namespace App\Services\Import;
 
-use App\Enums\WriteMode;
+use App\Enums\WriteModeEnum;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -22,9 +22,9 @@ class TableWriter
      * @throws InvalidArgumentException When an upsert has no key columns.
      * @throws QueryException When MySQL rejects a row; nothing of this table is written then.
      */
-    public function write(string $table, WriteMode $mode, array $rows, array $keyColumns = []): int
+    public function write(string $table, WriteModeEnum $mode, array $rows, array $keyColumns = []): int
     {
-        if ($mode === WriteMode::Upsert && $keyColumns === []) {
+        if ($mode === WriteModeEnum::Upsert && $keyColumns === []) {
             throw new InvalidArgumentException('An upsert needs at least one key column.');
         }
 
@@ -35,13 +35,13 @@ class TableWriter
         $now = now();
         $updateColumns = [...array_keys($rows[0]), 'updated_at'];
 
-        DB::transaction(function () use ($table, $mode, $rows, $keyColumns, $now, $updateColumns): void {
+        DB::transaction(static function () use ($table, $mode, $rows, $keyColumns, $now, $updateColumns): void {
             foreach (array_chunk($rows, self::CHUNK_SIZE) as $chunk) {
-                $chunk = array_map(fn (array $row): array => [...$row, 'created_at' => $now, 'updated_at' => $now], $chunk);
+                $chunk = array_map(static fn (array $row): array => [...$row, 'created_at' => $now, 'updated_at' => $now], $chunk);
 
                 match ($mode) {
-                    WriteMode::Upsert => DB::table($table)->upsert($chunk, $keyColumns, $updateColumns),
-                    WriteMode::Append => DB::table($table)->insert($chunk),
+                    WriteModeEnum::Upsert => DB::table($table)->upsert($chunk, $keyColumns, $updateColumns),
+                    WriteModeEnum::Append => DB::table($table)->insert($chunk),
                 };
             }
         });

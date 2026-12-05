@@ -2,6 +2,8 @@
 
 namespace App\Services\Import;
 
+use App\Dto\HeaderResolutionDto;
+
 /**
  * Finds configured source columns in a header row by name, never by position.
  */
@@ -23,7 +25,7 @@ class HeaderResolver
      * @param  list<mixed>  $headerRow
      * @param  list<string>  $sourceColumns
      */
-    public function resolve(array $headerRow, array $sourceColumns): HeaderResolution
+    public function resolve(array $headerRow, array $sourceColumns): HeaderResolutionDto
     {
         /** @var array<string, list<int>> $positions */
         $positions = [];
@@ -56,6 +58,6 @@ class HeaderResolver
             }
         }
 
-        return new HeaderResolution($indexes, $missing, $duplicated);
+        return new HeaderResolutionDto($indexes, $missing, $duplicated);
     }
 }

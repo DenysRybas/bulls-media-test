@@ -34,7 +34,7 @@ class SpreadsheetControllerTest extends TestCase
 
         $response = $this->actingAs(User::factory()->create())->get(route('spreadsheets.index'));
 
-        $response->assertInertia(fn (Assert $page) => $page
+        $response->assertInertia(static fn (Assert $page) => $page
             ->component('spreadsheets/index')
             ->has('spreadsheets', 1)
             ->where('spreadsheets.0.sheet_tabs_count', 1)
@@ -92,7 +92,7 @@ class SpreadsheetControllerTest extends TestCase
 
         $response = $this->actingAs(User::factory()->create())->get(route('spreadsheets.show', $spreadsheet));
 
-        $response->assertInertia(fn (Assert $page) => $page
+        $response->assertInertia(static fn (Assert $page) => $page
             ->component('spreadsheets/show')
             ->where('spreadsheet.sheet_tabs.0.table_mappings.0.id', $tableMapping->id)
             ->has('spreadsheet.sheet_tabs.0.table_mappings.0.column_mappings', 2)
@@ -105,7 +105,7 @@ class SpreadsheetControllerTest extends TestCase
 
         $response = $this->actingAs(User::factory()->create())->get(route('spreadsheets.edit', $spreadsheet));
 
-        $response->assertInertia(fn (Assert $page) => $page
+        $response->assertInertia(static fn (Assert $page) => $page
             ->component('spreadsheets/edit')
             ->where('spreadsheet.id', $spreadsheet->id));
     }

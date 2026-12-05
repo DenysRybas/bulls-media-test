@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\ImportStatus;
-use App\Enums\ImportTrigger;
+use App\Enums\ImportStatusEnum;
+use App\Enums\ImportTriggerEnum;
 use App\Repositories\SpreadsheetRepository;
 use App\Services\Import\SpreadsheetImporter;
 use Illuminate\Console\Attributes\Description;
@@ -22,12 +22,12 @@ use Throwable;
 #[Description('Import the configured Google Sheets into the database')]
 class ImportSheetsCommand extends Command
 {
-    public function handle(SpreadsheetImporter $importer, SpreadsheetRepository $spreadsheets): int
+    public function handle(SpreadsheetImporter $spreadsheetImporter, SpreadsheetRepository $spreadsheetRepository): int
     {
         $spreadsheetId = $this->option('spreadsheet');
 
         if ($spreadsheetId !== null) {
-            $spreadsheet = $spreadsheets->find((int) $spreadsheetId);
+            $spreadsheet = $spreadsheetRepository->find((int) $spreadsheetId);
 
             if ($spreadsheet === null) {
                 $this->error("Spreadsheet [{$spreadsheetId}] does not exist.");
@@ -37,7 +37,7 @@ class ImportSheetsCommand extends Command
 
             $toImport = collect([$spreadsheet]);
         } else {
-            $toImport = $spreadsheets->active();
+            $toImport = $spreadsheetRepository->active();
         }
 
         if ($toImport->isEmpty()) {
@@ -46,12 +46,12 @@ class ImportSheetsCommand extends Command
             return self::SUCCESS;
         }
 
-        $trigger = $this->option('scheduled') ? ImportTrigger::Schedule : ImportTrigger::Cli;
+        $trigger = $this->option('scheduled') ? ImportTriggerEnum::Schedule : ImportTriggerEnum::Cli;
         $hasFailures = false;
 
         foreach ($toImport as $spreadsheet) {
             try {
-                $run = $importer->import($spreadsheet, $trigger);
+                $run = $spreadsheetImporter->import($spreadsheet, $trigger);
             } catch (Throwable $exception) {
                 report($exception);
                 $hasFailures = true;
@@ -60,7 +60,7 @@ class ImportSheetsCommand extends Command
                 continue;
             }
 
-            $failed = $run->status === ImportStatus::Failed;
+            $failed = $run->status === ImportStatusEnum::Failed;
             $hasFailures = $hasFailures || $failed;
 
             $this->line(sprintf(

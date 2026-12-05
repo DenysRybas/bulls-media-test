@@ -19,7 +19,7 @@ class SecurityTest extends TestCase
         $this->actingAs($user)
             ->get(route('security.edit'))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertInertia(static fn (Assert $page) => $page
                 ->component('settings/security')
                 ->has('passwordRules'),
             );

@@ -14,11 +14,11 @@ use Inertia\Inertia;
  */
 class SheetTabController extends Controller
 {
-    public function __construct(private readonly SheetTabRepository $sheetTabs) {}
+    public function __construct(private readonly SheetTabRepository $sheetTabRepository) {}
 
     public function store(SheetTabRequest $request, Spreadsheet $spreadsheet): RedirectResponse
     {
-        $this->sheetTabs->create($spreadsheet, $request->validated());
+        $this->sheetTabRepository->create($spreadsheet, $request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Tab added.')]);
 
@@ -27,7 +27,7 @@ class SheetTabController extends Controller
 
     public function update(SheetTabRequest $request, SheetTab $sheetTab): RedirectResponse
     {
-        $this->sheetTabs->update($sheetTab, $request->validated());
+        $this->sheetTabRepository->update($sheetTab, $request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Tab updated.')]);
 
@@ -36,7 +36,7 @@ class SheetTabController extends Controller
 
     public function destroy(SheetTab $sheetTab): RedirectResponse
     {
-        $this->sheetTabs->delete($sheetTab);
+        $this->sheetTabRepository->delete($sheetTab);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Tab deleted.')]);
 

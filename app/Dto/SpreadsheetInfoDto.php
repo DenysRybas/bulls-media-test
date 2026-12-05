@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Services\Sheets;
+namespace App\Dto;
 
-final readonly class SpreadsheetInfo
+final readonly class SpreadsheetInfoDto
 {
     /**
      * @param  list<string>  $tabNames

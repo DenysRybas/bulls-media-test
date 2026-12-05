@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\WriteMode;
+use App\Enums\WriteModeEnum;
 use Database\Factories\TableMappingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $sheet_tab_id
  * @property string $target_table
- * @property WriteMode $mode
+ * @property WriteModeEnum $mode
  * @property list<non-empty-string>|null $key_columns Target column names that identify a row; only for upsert.
  * @property bool $is_active
  * @property Carbon|null $created_at
@@ -40,7 +40,7 @@ class TableMapping extends Model
     protected function casts(): array
     {
         return [
-            'mode' => WriteMode::class,
+            'mode' => WriteModeEnum::class,
             'key_columns' => 'array',
             'is_active' => 'boolean',
         ];

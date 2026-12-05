@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Dto\TableMappingDto;
 use App\Models\SheetTab;
 use App\Models\TableMapping;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,18 +15,15 @@ class TableMappingRepository
 {
     public function loadColumnMappings(TableMapping $tableMapping): TableMapping
     {
-        return $tableMapping->load(['columnMappings' => fn (HasMany $query) => $query->orderBy('id')]);
+        return $tableMapping->load(['columnMappings' => static fn (HasMany $query) => $query->orderBy('id')]);
     }
 
-    /**
-     * @param  array<string, mixed>  $attributes
-     * @param  list<array<string, mixed>>  $columnMappings
-     */
-    public function create(SheetTab $sheetTab, array $attributes, array $columnMappings): TableMapping
+    public function create(SheetTab $sheetTab, TableMappingDto $tableMappingDto): TableMapping
     {
-        return DB::transaction(function () use ($sheetTab, $attributes, $columnMappings): TableMapping {
-            $tableMapping = $sheetTab->tableMappings()->create($attributes);
-            $tableMapping->columnMappings()->createMany($columnMappings);
+        return DB::transaction(static function () use ($sheetTab, $tableMappingDto): TableMapping {
+            /** @var TableMapping $tableMapping */
+            $tableMapping = $sheetTab->tableMappings()->create($tableMappingDto->attributes->toArray());
+            $tableMapping->columnMappings()->createMany($tableMappingDto->columnMappingsToArray());
 
             return $tableMapping;
         });
@@ -34,16 +32,13 @@ class TableMappingRepository
     /**
      * Replace the column mappings with the given list. They carry no state of their own,
      * and replacing avoids unique-key clashes when target names are swapped between rows.
-     *
-     * @param  array<string, mixed>  $attributes
-     * @param  list<array<string, mixed>>  $columnMappings
      */
-    public function update(TableMapping $tableMapping, array $attributes, array $columnMappings): void
+    public function update(TableMapping $tableMapping, TableMappingDto $tableMappingDto): void
     {
-        DB::transaction(function () use ($tableMapping, $attributes, $columnMappings): void {
-            $tableMapping->update($attributes);
+        DB::transaction(static function () use ($tableMapping, $tableMappingDto): void {
+            $tableMapping->update($tableMappingDto->attributes->toArray());
             $tableMapping->columnMappings()->delete();
-            $tableMapping->columnMappings()->createMany($columnMappings);
+            $tableMapping->columnMappings()->createMany($tableMappingDto->columnMappingsToArray());
         });
     }
 

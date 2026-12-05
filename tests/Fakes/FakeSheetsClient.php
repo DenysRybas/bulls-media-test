@@ -2,9 +2,9 @@
 
 namespace Tests\Fakes;
 
+use App\Dto\SpreadsheetInfoDto;
 use App\Services\Sheets\SheetsClient;
 use App\Services\Sheets\SheetsException;
-use App\Services\Sheets\SpreadsheetInfo;
 
 /**
  * An in-memory SheetsClient, so tests never call Google.
@@ -28,9 +28,9 @@ class FakeSheetsClient implements SheetsClient
         return $this;
     }
 
-    public function getSpreadsheet(string $spreadsheetId): SpreadsheetInfo
+    public function getSpreadsheet(string $spreadsheetId): SpreadsheetInfoDto
     {
-        return new SpreadsheetInfo($spreadsheetId, array_keys($this->tabs($spreadsheetId)));
+        return new SpreadsheetInfoDto($spreadsheetId, array_keys($this->tabs($spreadsheetId)));
     }
 
     public function getTabValues(string $spreadsheetId, array $tabNames): array

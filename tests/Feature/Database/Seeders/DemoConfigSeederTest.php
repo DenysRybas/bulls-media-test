@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Database\Seeders;
 
-use App\Enums\DataType;
-use App\Enums\WriteMode;
+use App\Enums\DataTypeEnum;
+use App\Enums\WriteModeEnum;
 use App\Models\SheetTab;
 use App\Models\Spreadsheet;
 use Database\Seeders\DatabaseSeeder;
@@ -47,10 +47,10 @@ class DemoConfigSeederTest extends TestCase
             ->tableMappings()->with('columnMappings')->sole();
 
         $this->assertSame('sales', $lvivSales->target_table);
-        $this->assertSame(WriteMode::Upsert, $lvivSales->mode);
+        $this->assertSame(WriteModeEnum::Upsert, $lvivSales->mode);
         $this->assertSame(['order_id'], $lvivSales->key_columns);
         $this->assertSame(
-            DataType::Decimal,
+            DataTypeEnum::Decimal,
             $lvivSales->columnMappings->firstWhere('source_column', 'Discount')?->data_type,
         );
     }

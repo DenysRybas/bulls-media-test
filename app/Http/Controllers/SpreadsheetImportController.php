@@ -12,14 +12,14 @@ use Inertia\Inertia;
  */
 class SpreadsheetImportController extends Controller
 {
-    public function __construct(private readonly ImportDispatcher $dispatcher) {}
+    public function __construct(private readonly ImportDispatcher $importDispatcher) {}
 
     /**
      * Queue an import of one spreadsheet, even if it is inactive.
      */
     public function store(Spreadsheet $spreadsheet): RedirectResponse
     {
-        $this->dispatcher->dispatch($spreadsheet);
+        $this->importDispatcher->dispatch($spreadsheet);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Import of :name queued.', ['name' => $spreadsheet->name])]);
 
@@ -31,7 +31,7 @@ class SpreadsheetImportController extends Controller
      */
     public function storeAll(): RedirectResponse
     {
-        $queued = $this->dispatcher->dispatchAllActive();
+        $queued = $this->importDispatcher->dispatchAllActive();
 
         Inertia::flash('toast', $queued === 0
             ? ['type' => 'warning', 'message' => __('There are no active spreadsheets to import.')]

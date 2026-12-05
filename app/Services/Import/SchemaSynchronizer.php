@@ -2,7 +2,7 @@
 
 namespace App\Services\Import;
 
-use App\Enums\DataType;
+use App\Enums\DataTypeEnum;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Schema;
 class SchemaSynchronizer
 {
     /**
-     * @param  array<string, DataType>  $columns  Data type keyed by target column.
+     * @param  array<string, DataTypeEnum>  $columns  Data type keyed by target column.
      * @param  list<non-empty-string>  $keyColumns  Target columns of the unique key; empty for none.
      * @return list<string> The columns that were added (all of them when the table was created).
      *
@@ -56,7 +56,7 @@ class SchemaSynchronizer
     }
 
     /**
-     * @param  array<string, DataType>  $columns
+     * @param  array<string, DataTypeEnum>  $columns
      */
     private function addColumns(Blueprint $blueprint, array $columns): void
     {

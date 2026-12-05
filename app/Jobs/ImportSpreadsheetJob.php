@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Enums\ImportTrigger;
+use App\Enums\ImportTriggerEnum;
 use App\Models\Spreadsheet;
 use App\Services\Import\SpreadsheetImporter;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -23,11 +23,11 @@ class ImportSpreadsheetJob implements ShouldQueue
 
     public function __construct(
         public Spreadsheet $spreadsheet,
-        public ImportTrigger $trigger = ImportTrigger::Manual,
+        public ImportTriggerEnum $trigger = ImportTriggerEnum::Manual,
     ) {}
 
-    public function handle(SpreadsheetImporter $importer): void
+    public function handle(SpreadsheetImporter $spreadsheetImporter): void
     {
-        $importer->import($this->spreadsheet, $this->trigger);
+        $spreadsheetImporter->import($this->spreadsheet, $this->trigger);
     }
 }

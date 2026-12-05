@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Enums\DataType;
+use App\Enums\DataTypeEnum;
 use App\Models\ColumnMapping;
 use App\Models\TableMapping;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -26,7 +26,7 @@ class ColumnMappingFactory extends Factory
             'table_mapping_id' => TableMapping::factory(),
             'source_column' => $header,
             'target_column' => Str::snake($header),
-            'data_type' => DataType::String,
+            'data_type' => DataTypeEnum::String,
         ];
     }
 }

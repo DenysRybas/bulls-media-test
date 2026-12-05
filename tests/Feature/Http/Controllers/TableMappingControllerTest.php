@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Http\Controllers;
 
-use App\Enums\DataType;
-use App\Enums\WriteMode;
+use App\Enums\DataTypeEnum;
+use App\Enums\WriteModeEnum;
 use App\Models\ColumnMapping;
 use App\Models\SheetTab;
 use App\Models\TableMapping;
@@ -33,11 +33,11 @@ class TableMappingControllerTest extends TestCase
 
         $response = $this->actingAs(User::factory()->create())->get(route('sheet-tabs.table-mappings.create', $sheetTab));
 
-        $response->assertInertia(fn (Assert $page) => $page
+        $response->assertInertia(static fn (Assert $page) => $page
             ->component('table-mappings/form')
             ->where('sheetTab.spreadsheet.id', $sheetTab->spreadsheet_id)
             ->where('tableMapping', null)
-            ->has('dataTypes', count(DataType::cases())));
+            ->has('dataTypes', count(DataTypeEnum::cases())));
     }
 
     public function test_the_edit_page_is_displayed_with_the_columns(): void
@@ -46,7 +46,7 @@ class TableMappingControllerTest extends TestCase
 
         $response = $this->actingAs(User::factory()->create())->get(route('table-mappings.edit', $tableMapping));
 
-        $response->assertInertia(fn (Assert $page) => $page
+        $response->assertInertia(static fn (Assert $page) => $page
             ->component('table-mappings/form')
             ->where('tableMapping.id', $tableMapping->id)
             ->has('tableMapping.column_mappings', 2));
@@ -63,15 +63,15 @@ class TableMappingControllerTest extends TestCase
         $tableMapping = TableMapping::sole();
         $this->assertSame($sheetTab->id, $tableMapping->sheet_tab_id);
         $this->assertSame('sales', $tableMapping->target_table);
-        $this->assertSame(WriteMode::Upsert, $tableMapping->mode);
+        $this->assertSame(WriteModeEnum::Upsert, $tableMapping->mode);
         $this->assertSame(['order_id'], $tableMapping->key_columns);
         $this->assertSame(
             [
-                ['Order ID', 'order_id', DataType::String],
-                ['Price', 'price', DataType::Decimal],
+                ['Order ID', 'order_id', DataTypeEnum::String],
+                ['Price', 'price', DataTypeEnum::Decimal],
             ],
             $tableMapping->columnMappings()->orderBy('id')->get()
-                ->map(fn (ColumnMapping $columnMapping): array => [$columnMapping->source_column, $columnMapping->target_column, $columnMapping->data_type])
+                ->map(static fn (ColumnMapping $columnMapping): array => [$columnMapping->source_column, $columnMapping->target_column, $columnMapping->data_type])
                 ->all(),
         );
     }

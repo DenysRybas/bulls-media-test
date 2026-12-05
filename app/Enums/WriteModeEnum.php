@@ -5,7 +5,7 @@ namespace App\Enums;
 /**
  * How a table mapping writes its rows into the target table.
  */
-enum WriteMode: string
+enum WriteModeEnum: string
 {
     /** Insert new rows and update existing ones, matched by the key columns (backed by a unique index). */
     case Upsert = 'upsert';

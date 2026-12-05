@@ -12,12 +12,12 @@ use Inertia\Response;
  */
 class ImportRunController extends Controller
 {
-    public function __construct(private readonly ImportRunRepository $importRuns) {}
+    public function __construct(private readonly ImportRunRepository $importRunRepository) {}
 
     public function index(): Response
     {
         return Inertia::render('import-runs/index', [
-            'importRuns' => $this->importRuns->paginate(),
+            'importRuns' => $this->importRunRepository->paginate(),
         ]);
     }
 
@@ -27,7 +27,7 @@ class ImportRunController extends Controller
     public function show(ImportRun $importRun): Response
     {
         return Inertia::render('import-runs/show', [
-            'importRun' => $this->importRuns->loadSpreadsheet($importRun),
+            'importRun' => $this->importRunRepository->loadSpreadsheet($importRun),
         ]);
     }
 }

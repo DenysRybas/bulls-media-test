@@ -106,7 +106,7 @@ class GoogleSheetsClientTest extends TestCase
 
     public function test_reports_unreadable_credentials_when_the_first_request_is_made(): void
     {
-        $client = new GoogleSheetsClient(fn () => throw new InvalidArgumentException('file "/missing.json" does not exist'));
+        $client = new GoogleSheetsClient(static fn () => throw new InvalidArgumentException('file "/missing.json" does not exist'));
 
         $this->expectException(SheetsException::class);
         $this->expectExceptionMessage('Could not load the Google credentials: file "/missing.json" does not exist');
@@ -136,7 +136,7 @@ class GoogleSheetsClientTest extends TestCase
     {
         return new Spreadsheet([
             'properties' => ['title' => $title],
-            'sheets' => array_map(fn (string $tabName): array => ['properties' => ['title' => $tabName]], $tabNames),
+            'sheets' => array_map(static fn (string $tabName): array => ['properties' => ['title' => $tabName]], $tabNames),
         ]);
     }
 }

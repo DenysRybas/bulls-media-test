@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Console\Commands;
 
-use App\Enums\ImportStatus;
-use App\Enums\ImportTrigger;
+use App\Enums\ImportStatusEnum;
+use App\Enums\ImportTriggerEnum;
 use App\Models\ImportRun;
 use App\Models\SheetTab;
 use App\Models\Spreadsheet;
@@ -39,8 +39,8 @@ class ImportSheetsCommandTest extends TestCase
         $this->artisan('sheets:import')->assertSuccessful();
 
         $this->assertSame(
-            [[$kyiv->id, ImportTrigger::Cli, ImportStatus::Succeeded], [$lviv->id, ImportTrigger::Cli, ImportStatus::Succeeded]],
-            ImportRun::orderBy('id')->get()->map(fn (ImportRun $run) => [$run->spreadsheet_id, $run->trigger, $run->status])->all(),
+            [[$kyiv->id, ImportTriggerEnum::Cli, ImportStatusEnum::Succeeded], [$lviv->id, ImportTriggerEnum::Cli, ImportStatusEnum::Succeeded]],
+            ImportRun::orderBy('id')->get()->map(static fn (ImportRun $run) => [$run->spreadsheet_id, $run->trigger, $run->status])->all(),
         );
         $this->assertFalse($inactive->importRuns()->exists());
     }
@@ -72,7 +72,7 @@ class ImportSheetsCommandTest extends TestCase
         $this->artisan('sheets:import')->assertFailed();
 
         $this->assertSame(
-            [ImportStatus::Failed, ImportStatus::Succeeded],
+            [ImportStatusEnum::Failed, ImportStatusEnum::Succeeded],
             ImportRun::orderBy('id')->pluck('status')->all(),
         );
     }
@@ -95,7 +95,7 @@ class ImportSheetsCommandTest extends TestCase
             ->assertFailed();
 
         $this->assertSame(
-            [ImportStatus::Failed, ImportStatus::Succeeded],
+            [ImportStatusEnum::Failed, ImportStatusEnum::Succeeded],
             ImportRun::orderBy('id')->pluck('status')->all(),
         );
         Exceptions::assertReported(RuntimeException::class);
@@ -107,13 +107,13 @@ class ImportSheetsCommandTest extends TestCase
 
         $this->artisan('sheets:import', ['--scheduled' => true])->assertSuccessful();
 
-        $this->assertSame(ImportTrigger::Schedule, ImportRun::sole()->trigger);
+        $this->assertSame(ImportTriggerEnum::Schedule, ImportRun::sole()->trigger);
     }
 
     public function test_is_scheduled_daily_at_two_without_overlapping(): void
     {
         $events = collect($this->app->make(Schedule::class)->events())
-            ->filter(fn (Event $event) => str_contains($event->command, 'sheets:import --scheduled'));
+            ->filter(static fn (Event $event) => str_contains($event->command, 'sheets:import --scheduled'));
 
         $this->assertCount(1, $events);
         $this->assertSame('0 2 * * *', $events->first()->expression);

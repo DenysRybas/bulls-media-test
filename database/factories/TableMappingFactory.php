@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Enums\WriteMode;
+use App\Enums\WriteModeEnum;
 use App\Models\SheetTab;
 use App\Models\TableMapping;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -22,7 +22,7 @@ class TableMappingFactory extends Factory
         return [
             'sheet_tab_id' => SheetTab::factory(),
             'target_table' => 'import_'.fake()->unique()->lexify('??????'),
-            'mode' => WriteMode::Append,
+            'mode' => WriteModeEnum::Append,
             'key_columns' => null,
             'is_active' => true,
         ];
@@ -36,7 +36,7 @@ class TableMappingFactory extends Factory
     public function upsert(array $keyColumns): static
     {
         return $this->state(fn (array $attributes) => [
-            'mode' => WriteMode::Upsert,
+            'mode' => WriteModeEnum::Upsert,
             'key_columns' => $keyColumns,
         ]);
     }

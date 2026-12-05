@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Enums\ImportStatus;
-use App\Enums\ImportTrigger;
+use App\Enums\ImportStatusEnum;
+use App\Enums\ImportTriggerEnum;
 use App\Models\ImportRun;
 use App\Models\Spreadsheet;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -26,8 +26,8 @@ class ImportRunFactory extends Factory
 
         return [
             'spreadsheet_id' => Spreadsheet::factory(),
-            'trigger' => ImportTrigger::Schedule,
-            'status' => ImportStatus::Succeeded,
+            'trigger' => ImportTriggerEnum::Schedule,
+            'status' => ImportStatusEnum::Succeeded,
             'started_at' => $startedAt,
             'finished_at' => (clone $startedAt)->modify('+'.fake()->numberBetween(1, 60).' seconds'),
             'rows_read' => $rowsRead,
@@ -43,7 +43,7 @@ class ImportRunFactory extends Factory
     public function running(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => ImportStatus::Running,
+            'status' => ImportStatusEnum::Running,
             'started_at' => now(),
             'finished_at' => null,
         ]);
@@ -55,7 +55,7 @@ class ImportRunFactory extends Factory
     public function failed(string $message = 'The spreadsheet could not be read.'): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => ImportStatus::Failed,
+            'status' => ImportStatusEnum::Failed,
             'rows_written' => 0,
             'messages' => [['level' => 'error', 'message' => $message]],
         ]);

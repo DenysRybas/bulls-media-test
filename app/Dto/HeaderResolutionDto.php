@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Services\Import;
+namespace App\Dto;
 
 /**
  * Where each configured source column was found in a tab's header row.
  */
-final readonly class HeaderResolution
+final readonly class HeaderResolutionDto
 {
     /**
      * @param  array<string, int>  $indexes  Zero-based column index, keyed by the source column as configured.

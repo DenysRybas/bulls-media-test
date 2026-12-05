@@ -2,7 +2,7 @@
 
 namespace App\Services\Import;
 
-use App\Enums\DataType;
+use App\Enums\DataTypeEnum;
 use DateTimeImmutable;
 use DateTimeZone;
 
@@ -39,7 +39,7 @@ class ValueCaster
      *
      * @throws CastException
      */
-    public function cast(mixed $value, DataType $type): string|int|bool|null
+    public function cast(mixed $value, DataTypeEnum $type): string|int|bool|null
     {
         if (is_string($value)) {
             $value = trim($value);
@@ -50,13 +50,13 @@ class ValueCaster
         }
 
         return match ($type) {
-            DataType::String => $this->toString($value),
-            DataType::Text => $this->toText($value),
-            DataType::Integer => $this->toInteger($value),
-            DataType::Decimal => $this->toDecimal($value),
-            DataType::Date => $this->toDateTime($value, 'a date')->format('Y-m-d'),
-            DataType::DateTime => $this->toDateTime($value, 'a date and time')->format('Y-m-d H:i:s'),
-            DataType::Boolean => $this->toBoolean($value),
+            DataTypeEnum::String => $this->toString($value),
+            DataTypeEnum::Text => $this->toText($value),
+            DataTypeEnum::Integer => $this->toInteger($value),
+            DataTypeEnum::Decimal => $this->toDecimal($value),
+            DataTypeEnum::Date => $this->toDateTime($value, 'a date')->format('Y-m-d'),
+            DataTypeEnum::DateTime => $this->toDateTime($value, 'a date and time')->format('Y-m-d H:i:s'),
+            DataTypeEnum::Boolean => $this->toBoolean($value),
         };
     }
 

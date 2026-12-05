@@ -18,7 +18,7 @@ class SheetTabRepository
     {
         return $spreadsheet->sheetTabs()
             ->where('is_active', true)
-            ->with(['tableMappings' => fn (HasMany $query) => $query->where('is_active', true)->with('columnMappings')])
+            ->with(['tableMappings' => static fn (HasMany $query) => $query->where('is_active', true)->with('columnMappings')])
             ->get();
     }
 

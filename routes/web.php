@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth'])->group(static function () {
     Route::redirect('dashboard', '/spreadsheets')->name('dashboard');
 
     Route::post('spreadsheets/import', [SpreadsheetImportController::class, 'storeAll'])->name('spreadsheets.import-all');

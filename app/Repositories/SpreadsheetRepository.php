@@ -19,7 +19,7 @@ class SpreadsheetRepository
     {
         return Spreadsheet::query()
             ->withCount('sheetTabs')
-            ->with(['latestImportRun' => fn (HasOne $query) => $query->select(ImportRunRepository::LIST_COLUMNS)])
+            ->with(['latestImportRun' => static fn (HasOne $query) => $query->select(ImportRunRepository::LIST_COLUMNS)])
             ->orderBy('name')
             ->get();
     }
@@ -45,9 +45,9 @@ class SpreadsheetRepository
     public function loadImportConfig(Spreadsheet $spreadsheet): Spreadsheet
     {
         return $spreadsheet->load([
-            'sheetTabs' => fn (HasMany $query) => $query->orderBy('tab_name'),
-            'sheetTabs.tableMappings' => fn (HasMany $query) => $query->orderBy('target_table'),
-            'sheetTabs.tableMappings.columnMappings' => fn (HasMany $query) => $query->orderBy('id'),
+            'sheetTabs' => static fn (HasMany $query) => $query->orderBy('tab_name'),
+            'sheetTabs.tableMappings' => static fn (HasMany $query) => $query->orderBy('target_table'),
+            'sheetTabs.tableMappings.columnMappings' => static fn (HasMany $query) => $query->orderBy('id'),
         ]);
     }
 

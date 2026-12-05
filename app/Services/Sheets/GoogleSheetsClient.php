@@ -2,6 +2,7 @@
 
 namespace App\Services\Sheets;
 
+use App\Dto\SpreadsheetInfoDto;
 use Closure;
 use Google\Exception as GoogleException;
 use Google\Service\Exception as GoogleServiceException;
@@ -21,15 +22,15 @@ class GoogleSheetsClient implements SheetsClient
      */
     public function __construct(private readonly Closure $makeSheets) {}
 
-    public function getSpreadsheet(string $spreadsheetId): SpreadsheetInfo
+    public function getSpreadsheet(string $spreadsheetId): SpreadsheetInfoDto
     {
-        $spreadsheet = $this->request($spreadsheetId, fn (Sheets $sheets) => $sheets->spreadsheets->get($spreadsheetId, [
+        $spreadsheet = $this->request($spreadsheetId, static fn (Sheets $sheets) => $sheets->spreadsheets->get($spreadsheetId, [
             'fields' => 'properties.title,sheets.properties.title',
         ]));
 
-        return new SpreadsheetInfo(
+        return new SpreadsheetInfoDto(
             (string) $spreadsheet->getProperties()->getTitle(),
-            array_map(fn (Sheet $sheet): string => $sheet->getProperties()->getTitle(), $spreadsheet->getSheets()),
+            array_map(static fn (Sheet $sheet): string => $sheet->getProperties()->getTitle(), $spreadsheet->getSheets()),
         );
     }
 
@@ -110,6 +111,6 @@ class GoogleSheetsClient implements SheetsClient
     {
         $width = max([0, ...array_map(count(...), $rows)]);
 
-        return array_map(fn (array $row): array => array_pad($row, $width, ''), $rows);
+        return array_map(static fn (array $row): array => array_pad($row, $width, ''), $rows);
     }
 }

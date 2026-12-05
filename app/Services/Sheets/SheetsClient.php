@@ -2,6 +2,8 @@
 
 namespace App\Services\Sheets;
 
+use App\Dto\SpreadsheetInfoDto;
+
 interface SheetsClient
 {
     /**
@@ -9,7 +11,7 @@ interface SheetsClient
      *
      * @throws SheetsException When the spreadsheet does not exist or cannot be read.
      */
-    public function getSpreadsheet(string $spreadsheetId): SpreadsheetInfo;
+    public function getSpreadsheet(string $spreadsheetId): SpreadsheetInfoDto;
 
     /**
      * Read every cell of the given tabs in one request.

@@ -8,7 +8,7 @@ use Illuminate\Database\Schema\ColumnDefinition;
 /**
  * The type a source value is cast to, and the column type created for it in a target table.
  */
-enum DataType: string
+enum DataTypeEnum: string
 {
     case String = 'string';
     case Text = 'text';

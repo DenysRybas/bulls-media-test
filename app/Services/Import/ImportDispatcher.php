@@ -11,7 +11,7 @@ use App\Repositories\SpreadsheetRepository;
  */
 class ImportDispatcher
 {
-    public function __construct(private readonly SpreadsheetRepository $spreadsheets) {}
+    public function __construct(private readonly SpreadsheetRepository $spreadsheetRepository) {}
 
     /**
      * Queue an import of one spreadsheet, even if it is inactive (like `sheets:import --spreadsheet`).
@@ -28,7 +28,7 @@ class ImportDispatcher
      */
     public function dispatchAllActive(): int
     {
-        $spreadsheets = $this->spreadsheets->active();
+        $spreadsheets = $this->spreadsheetRepository->active();
 
         foreach ($spreadsheets as $spreadsheet) {
             $this->dispatch($spreadsheet);

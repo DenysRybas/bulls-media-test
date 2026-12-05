@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers;
 
-use App\Enums\ImportTrigger;
+use App\Enums\ImportTriggerEnum;
 use App\Jobs\ImportSpreadsheetJob;
 use App\Models\Spreadsheet;
 use App\Models\User;
@@ -41,8 +41,8 @@ class SpreadsheetImportControllerTest extends TestCase
 
         $response->assertRedirect(route('spreadsheets.show', $spreadsheet));
         Queue::assertPushed(ImportSpreadsheetJob::class, 1);
-        Queue::assertPushed(ImportSpreadsheetJob::class, fn (ImportSpreadsheetJob $job): bool => $job->spreadsheet->is($spreadsheet)
-            && $job->trigger === ImportTrigger::Manual);
+        Queue::assertPushed(ImportSpreadsheetJob::class, static fn (ImportSpreadsheetJob $job): bool => $job->spreadsheet->is($spreadsheet)
+            && $job->trigger === ImportTriggerEnum::Manual);
     }
 
     public function test_run_all_now_queues_one_import_per_active_spreadsheet(): void
@@ -58,7 +58,7 @@ class SpreadsheetImportControllerTest extends TestCase
         Queue::assertPushed(ImportSpreadsheetJob::class, 2);
 
         foreach ($active as $spreadsheet) {
-            Queue::assertPushed(ImportSpreadsheetJob::class, fn (ImportSpreadsheetJob $job): bool => $job->spreadsheet->is($spreadsheet));
+            Queue::assertPushed(ImportSpreadsheetJob::class, static fn (ImportSpreadsheetJob $job): bool => $job->spreadsheet->is($spreadsheet));
         }
     }
 }

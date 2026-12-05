@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Jobs;
 
-use App\Enums\ImportStatus;
-use App\Enums\ImportTrigger;
+use App\Enums\ImportStatusEnum;
+use App\Enums\ImportTriggerEnum;
 use App\Jobs\ImportSpreadsheetJob;
 use App\Models\ImportRun;
 use App\Models\SheetTab;
@@ -26,8 +26,8 @@ class ImportSpreadsheetJobTest extends TestCase
 
         $run = ImportRun::sole();
         $this->assertSame($spreadsheet->id, $run->spreadsheet_id);
-        $this->assertSame(ImportTrigger::Manual, $run->trigger);
-        $this->assertSame(ImportStatus::Succeeded, $run->status);
+        $this->assertSame(ImportTriggerEnum::Manual, $run->trigger);
+        $this->assertSame(ImportStatusEnum::Succeeded, $run->status);
     }
 
     public function test_records_a_failed_run_when_the_google_credentials_are_missing(): void
@@ -38,7 +38,7 @@ class ImportSpreadsheetJobTest extends TestCase
         ImportSpreadsheetJob::dispatchSync($sheetTab->spreadsheet);
 
         $run = ImportRun::sole();
-        $this->assertSame(ImportStatus::Failed, $run->status);
+        $this->assertSame(ImportStatusEnum::Failed, $run->status);
         $this->assertStringContainsString('Could not load the Google credentials', $run->messages[0]['message']);
     }
 }

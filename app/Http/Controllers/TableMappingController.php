@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\DataType;
+use App\Enums\DataTypeEnum;
 use App\Http\Requests\TableMappingRequest;
 use App\Models\SheetTab;
 use App\Models\TableMapping;
@@ -18,8 +18,8 @@ use Inertia\Response;
 class TableMappingController extends Controller
 {
     public function __construct(
-        private readonly TableMappingRepository $tableMappings,
-        private readonly SheetTabRepository $sheetTabs,
+        private readonly TableMappingRepository $tableMappingRepository,
+        private readonly SheetTabRepository $sheetTabRepository,
     ) {}
 
     public function create(SheetTab $sheetTab): Response
@@ -29,11 +29,7 @@ class TableMappingController extends Controller
 
     public function store(TableMappingRequest $request, SheetTab $sheetTab): RedirectResponse
     {
-        $this->tableMappings->create(
-            $sheetTab,
-            $request->tableMappingAttributes(),
-            $request->columnMappingAttributes()
-        );
+        $this->tableMappingRepository->create($sheetTab, $request->getTableMappingDto());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Table mapping added.')]);
 
@@ -42,16 +38,12 @@ class TableMappingController extends Controller
 
     public function edit(TableMapping $tableMapping): Response
     {
-        return $this->form($tableMapping->sheetTab, $this->tableMappings->loadColumnMappings($tableMapping));
+        return $this->form($tableMapping->sheetTab, $this->tableMappingRepository->loadColumnMappings($tableMapping));
     }
 
     public function update(TableMappingRequest $request, TableMapping $tableMapping): RedirectResponse
     {
-        $this->tableMappings->update(
-            $tableMapping,
-            $request->tableMappingAttributes(),
-            $request->columnMappingAttributes()
-        );
+        $this->tableMappingRepository->update($tableMapping, $request->getTableMappingDto());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Table mapping updated.')]);
 
@@ -63,7 +55,7 @@ class TableMappingController extends Controller
      */
     public function destroy(TableMapping $tableMapping): RedirectResponse
     {
-        $this->tableMappings->delete($tableMapping);
+        $this->tableMappingRepository->delete($tableMapping);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Table mapping deleted.')]);
 
@@ -73,9 +65,9 @@ class TableMappingController extends Controller
     private function form(SheetTab $sheetTab, ?TableMapping $tableMapping): Response
     {
         return Inertia::render('table-mappings/form', [
-            'sheetTab' => $this->sheetTabs->loadSpreadsheet($sheetTab),
+            'sheetTab' => $this->sheetTabRepository->loadSpreadsheet($sheetTab),
             'tableMapping' => $tableMapping,
-            'dataTypes' => array_column(DataType::cases(), 'value'),
+            'dataTypes' => array_column(DataTypeEnum::cases(), 'value'),
         ]);
     }
 }

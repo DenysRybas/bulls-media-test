@@ -5,7 +5,7 @@ namespace App\Enums;
 /**
  * What started an import run.
  */
-enum ImportTrigger: string
+enum ImportTriggerEnum: string
 {
     case Schedule = 'schedule';
     case Manual = 'manual';

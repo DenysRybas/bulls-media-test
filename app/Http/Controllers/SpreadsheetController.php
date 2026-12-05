@@ -12,7 +12,7 @@ use Inertia\Response;
 
 class SpreadsheetController extends Controller
 {
-    public function __construct(private readonly SpreadsheetRepository $spreadsheets) {}
+    public function __construct(private readonly SpreadsheetRepository $spreadsheetRepository) {}
 
     /**
      * List the spreadsheets with the outcome of their latest import.
@@ -20,7 +20,7 @@ class SpreadsheetController extends Controller
     public function index(): Response
     {
         return Inertia::render('spreadsheets/index', [
-            'spreadsheets' => $this->spreadsheets->allWithLatestRun(),
+            'spreadsheets' => $this->spreadsheetRepository->allWithLatestRun(),
         ]);
     }
 
@@ -31,7 +31,7 @@ class SpreadsheetController extends Controller
 
     public function store(SpreadsheetRequest $request): RedirectResponse
     {
-        $spreadsheet = $this->spreadsheets->create($request->validated());
+        $spreadsheet = $this->spreadsheetRepository->create($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Spreadsheet added. Now add the tabs to import.')]);
 
@@ -41,11 +41,11 @@ class SpreadsheetController extends Controller
     /**
      * Show the import config of a spreadsheet (tabs → table mappings → columns) and its recent runs.
      */
-    public function show(Spreadsheet $spreadsheet, ImportRunRepository $importRuns): Response
+    public function show(Spreadsheet $spreadsheet, ImportRunRepository $importRunRepository): Response
     {
         return Inertia::render('spreadsheets/show', [
-            'spreadsheet' => $this->spreadsheets->loadImportConfig($spreadsheet),
-            'recentRuns' => $importRuns->latestFor($spreadsheet),
+            'spreadsheet' => $this->spreadsheetRepository->loadImportConfig($spreadsheet),
+            'recentRuns' => $importRunRepository->latestFor($spreadsheet),
         ]);
     }
 
@@ -58,7 +58,7 @@ class SpreadsheetController extends Controller
 
     public function update(SpreadsheetRequest $request, Spreadsheet $spreadsheet): RedirectResponse
     {
-        $this->spreadsheets->update($spreadsheet, $request->validated());
+        $this->spreadsheetRepository->update($spreadsheet, $request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Spreadsheet updated.')]);
 
@@ -70,7 +70,7 @@ class SpreadsheetController extends Controller
      */
     public function destroy(Spreadsheet $spreadsheet): RedirectResponse
     {
-        $this->spreadsheets->delete($spreadsheet);
+        $this->spreadsheetRepository->delete($spreadsheet);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Spreadsheet deleted.')]);
 

@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\DataType;
+use App\Enums\DataTypeEnum;
 use Database\Factories\ColumnMappingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
  * @property int $table_mapping_id
  * @property string $source_column Header name as written in the sheet; matched after normalisation.
  * @property string $target_column
- * @property DataType $data_type
+ * @property DataTypeEnum $data_type
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read TableMapping $tableMapping
@@ -45,7 +45,7 @@ class ColumnMapping extends Model
     protected function casts(): array
     {
         return [
-            'data_type' => DataType::class,
+            'data_type' => DataTypeEnum::class,
         ];
     }
 
