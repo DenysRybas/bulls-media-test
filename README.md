@@ -218,7 +218,9 @@ After a deploy, run `php artisan optimize && php artisan queue:restart`.
 
 ## Google API credentials
 
-The app reads sheets with a **service account**: a robot Google account with its own email and a JSON key. Nobody has to log in for the nightly run; each spreadsheet only needs to be shared with that email.
+The app reads sheets with a **service account**, not a personal OAuth token. A service account is a robot Google account with its own email and a JSON key, so nobody has to log in for the nightly run.
+
+**For the demo you only need the key (steps 1–2).** The seeded config reads the [demo spreadsheets](#demo-spreadsheets), which are shared as "Anyone with the link: Viewer", so any service account can read them and there is nothing to share or configure.
 
 ### 1. Create a project and enable the Sheets API
 
@@ -237,59 +239,61 @@ The app reads sheets with a **service account**: a robot Google account with its
 
    With Sail the path must be visible inside the container, so keep it under the project directory.
 
-4. Note the `client_email` value in the key (`…@….iam.gserviceaccount.com`). You will share sheets with it.
-
 > If key creation is blocked with *"Service account key creation is disabled"*, your Google Workspace organisation enforces the `iam.disableServiceAccountKeyCreation` policy. Use a personal Google account, or ask an admin to allow keys for this project.
 
-### 3. Upload the sample files and convert them to Google Sheets
+### 3. Check that it works
 
-Optional: the seeded demo config already reads the author's public copies. Do steps 3–5 only if you want sheets you can edit.
-
-The sample files live in [`docs/sample-sheets/`](docs/sample-sheets): `Kyiv Store.xlsx`, `Lviv Store.xlsx` and `Online Shop.xlsx`.
-
-The Sheets API only reads native Google Sheets. An uploaded `.xlsx` that stays an Excel file fails with *"This operation is not supported for this document"*, so convert it:
-
-1. In [Google Drive](https://drive.google.com/) open **Settings (gear) → General → Convert uploads** and tick **Convert uploaded files to Google Docs editor format**. Uploads are now converted automatically.
-2. **New → File upload**, pick the three `.xlsx` files.
-3. Each file opens as a Google Sheet (no `.XLSX` badge next to the title). Tab names stay as in the source file: `Sales`, `Sales`, and `Orders` + `Customers`.
-
-If you skipped step 1, open each uploaded file and use **File → Save as Google Sheets**; the converted copy is the one to use.
-
-### 4. Share each sheet with the service account
-
-For every converted sheet: **Share** → paste the service account's `client_email` → role **Viewer** → untick **Notify people** → **Share**. Without this the import fails with *"The caller does not have permission"*.
-
-### 5. Copy the spreadsheet ID
-
-The ID is the part of the URL between `/d/` and `/edit`:
-
+```bash
+./vendor/bin/sail artisan sheets:import      # or: php artisan sheets:import
 ```
-https://docs.google.com/spreadsheets/d/1nh480FGtk2tHCjNRJfGZuxyOAHJRa8WbKalzPewojAs/edit#gid=0
-                                       └──────────────── spreadsheet ID ────────────────┘
-```
+
+Each spreadsheet should print a line like `Kyiv Store succeeded: N read, N written, 0 skipped (run #1)`. The runs also appear under **Import runs** in the UI.
+
+If it fails:
+
+| Message | Cause |
+|---|---|
+| *Could not load the Google credentials* | The key is missing or unreadable at the configured path. |
+| *Google Sheets API has not been used in project … or it is disabled* | Step 1.2 was skipped, or the API was enabled in a different project than the key's. |
+| *The caller does not have permission* | The sheet is not shared with the service account (only relevant for [your own sheets](#using-your-own-copies)). |
 
 ## Demo spreadsheets
 
-`php artisan migrate --seed` creates an admin user and a ready-made configuration (`DemoConfigSeeder`) for the three sample files:
+`php artisan migrate --seed` creates an admin user and a ready-made configuration (`DemoConfigSeeder`) for three prepared spreadsheets. Open them to see the source data:
 
 | Spreadsheet | Tab | Target table(s) | What it shows |
 |---|---|---|---|
-| Kyiv Store | `Sales` | `sales` | Baseline layout |
-| Lviv Store | `Sales` | `sales` | Different column order, header casing and spacing, an extra `Discount` column |
-| Online Shop | `Orders` | `sales`, `products` | One tab feeding two tables, different header names (`Qty`, `Unit Price`, …) |
-| Online Shop | `Customers` | `customers` | A second tab of the same spreadsheet, boolean values |
+| [Kyiv Store](https://docs.google.com/spreadsheets/d/1nh480FGtk2tHCjNRJfGZuxyOAHJRa8WbKalzPewojAs/edit) | `Sales` | `sales` | Baseline layout |
+| [Lviv Store](https://docs.google.com/spreadsheets/d/1fPJMYWglf9NWWcmxBKyWC6rf8i8tgweiAc8oXYpLPJY/edit) | `Sales` | `sales` | Different column order, header casing and spacing, an extra `Discount` column |
+| [Online Shop](https://docs.google.com/spreadsheets/d/14IMZvYNFr3cmd4cvxwoaf9-PrQCaSzytiwNes4p3rNQ/edit) | `Orders` | `sales`, `products` | One tab feeding two tables, different header names (`Qty`, `Unit Price`, …) |
+| [Online Shop](https://docs.google.com/spreadsheets/d/14IMZvYNFr3cmd4cvxwoaf9-PrQCaSzytiwNes4p3rNQ/edit) | `Customers` | `customers` | A second tab of the same spreadsheet, boolean values |
 
-The seeded spreadsheet IDs point at the author's copies, which are shared as **"Anyone with the link: Viewer"**. Any service account can read them, so with just a key in place ([steps 1–2](#google-api-credentials)) you can click **Run all now** (with a queue worker running) or run `sail artisan sheets:import` straight away.
-
-To experiment with your own data (edit cells, rename headers, add columns), upload and share your own copies ([steps 3–5](#3-upload-the-sample-files-and-convert-them-to-google-sheets)), then open **Spreadsheets → (spreadsheet) → Edit** in the UI and paste your **Google spreadsheet ID** for each of the three.
-
-The tables `sales`, `products` and `customers` don't exist until the first import creates them.
+With the key in place, click **Run all now** in the UI (with a queue worker running) or run `sheets:import`. The tables `sales`, `products` and `customers` don't exist until the first import creates them.
 
 Things worth trying after the first import:
 
 - Add a column mapping (e.g. `Discount → discount` on Kyiv) and import again: the column is added to the existing table and filled, without duplicate rows.
-- Put text into a number cell in a sheet: that row is skipped and logged on the import run, the rest is imported.
-- Rename a header in a sheet: the mapping for it is skipped with a warning.
+
+The demo sheets are read-only. To also try the cases below, which change the sheet itself, use [your own copies](#using-your-own-copies):
+
+- Put text into a number cell: that row is skipped and logged on the import run, the rest is imported.
+- Rename a header: the mapping for it is skipped with a warning.
+- Add a column to the sheet, then map it in the UI.
+
+### Using your own copies
+
+The source files are in [`docs/sample-sheets/`](docs/sample-sheets): `Kyiv Store.xlsx`, `Lviv Store.xlsx` and `Online Shop.xlsx`. (Or use **File → Make a copy** on the demo sheets above.)
+
+1. **Upload and convert.** The Sheets API only reads native Google Sheets; an `.xlsx` that stays an Excel file fails with *"This operation is not supported for this document"*. In [Google Drive](https://drive.google.com/) open **Settings (gear) → General** and tick **Convert uploaded files to Google Docs editor format**, then **New → File upload** and pick the three files. Each should open with no `.XLSX` badge next to the title. If one still has it, use **File → Save as Google Sheets** and work with the converted copy. Tab names stay as in the source: `Sales`, `Sales`, and `Orders` + `Customers`.
+2. **Share with the service account.** Copy `client_email` from your JSON key (`…@….iam.gserviceaccount.com`). For each sheet: **Share** → paste the email → role **Viewer** → untick **Notify people** → **Share**.
+3. **Point the config at your sheets.** The spreadsheet ID is the part of the URL between `/d/` and `/edit`:
+
+   ```
+   https://docs.google.com/spreadsheets/d/1nh480FGtk2tHCjNRJfGZuxyOAHJRa8WbKalzPewojAs/edit#gid=0
+                                          └──────────────── spreadsheet ID ────────────────┘
+   ```
+
+   In the UI open **Spreadsheets → (spreadsheet) → Edit** and paste it as the **Google spreadsheet ID**, for each of the three.
 
 ## Configuration model
 
