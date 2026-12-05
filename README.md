@@ -72,9 +72,28 @@ Notes:
 
 ## Running on Ubuntu 24.04 without Docker
 
-A native install: PHP-FPM + Nginx + MySQL, cron for the scheduler and Supervisor for the queue worker. Run as a sudo-capable user; the app is assumed to live in `/var/www/sheets-importer`.
+A native install: PHP-FPM + Nginx + MySQL, cron for the scheduler and Supervisor for the queue worker.
 
-### 1. System packages
+### With `setup.sh`
+
+[`setup.sh`](setup.sh) does all the steps below. Run it as a regular user with sudo rights (not root), from a clone under `/var/www` so that `www-data` can read it:
+
+```bash
+sudo git clone <repository-url> /var/www/sheets-importer
+sudo chown -R "$USER":www-data /var/www/sheets-importer
+cd /var/www/sheets-importer
+./setup.sh                                  # or: APP_URL=http://example.test ./setup.sh
+```
+
+It's safe to run again: it keeps an existing `.env` and only seeds an empty database. On first run it writes a production `.env` with a generated database password. It also creates a `testing` database, so `php artisan test` works on the server.
+
+Afterwards add the Google key (see [Google API credentials](#google-api-credentials)) and try `php artisan sheets:import`.
+
+### By hand
+
+The same steps, if you'd rather run them yourself. The app is assumed to live in `/var/www/sheets-importer`.
+
+#### 1. System packages
 
 ```bash
 sudo apt update
@@ -95,7 +114,7 @@ curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt install -y nodejs
 ```
 
-### 2. Database
+#### 2. Database
 
 ```bash
 sudo mysql <<'SQL'
@@ -107,7 +126,7 @@ SQL
 
 The importer creates and alters target tables, so the app user needs DDL rights on its database (`ALL PRIVILEGES` on that one schema).
 
-### 3. Application
+#### 3. Application
 
 ```bash
 sudo mkdir -p /var/www/sheets-importer
@@ -119,7 +138,7 @@ cp .env.example .env
 # Edit .env: APP_ENV=production, APP_DEBUG=false, APP_URL=http://your-host,
 # DB_USERNAME=sheets, DB_PASSWORD=change-me
 
-composer install --no-dev --optimize-autoloader
+composer install --optimize-autoloader   # dev packages too: the demo seeder uses Faker
 php artisan key:generate
 php artisan migrate --seed --force
 npm ci && npm run build
@@ -136,7 +155,7 @@ sudo chown www-data:www-data storage/app/private/google/credentials.json
 sudo chmod 640 storage/app/private/google/credentials.json
 ```
 
-### 4. Nginx
+#### 4. Nginx
 
 `/etc/nginx/sites-available/sheets-importer`:
 
@@ -169,14 +188,14 @@ sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-### 5. Scheduler (cron)
+#### 5. Scheduler (cron)
 
 ```bash
 echo '* * * * * www-data cd /var/www/sheets-importer && php artisan schedule:run >> /dev/null 2>&1' \
     | sudo tee /etc/cron.d/sheets-importer
 ```
 
-### 6. Queue worker (Supervisor)
+#### 6. Queue worker (Supervisor)
 
 `/etc/supervisor/conf.d/sheets-importer-worker.conf`:
 
